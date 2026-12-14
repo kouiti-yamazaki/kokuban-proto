@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>工事黒板カメラ（試作）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#eee;font-size:15px}
+#stage{position:relative;width:100%;background:#000;touch-action:none;overflow:hidden}
+#stage video{display:block;width:100%;height:auto}
+#ov{position:absolute;left:0;top:0;width:100%;height:100%}
+.bar{display:flex;gap:8px;flex-wrap:wrap;padding:8px;align-items:center}
+button,select,input,textarea{font-size:16px}
+button{padding:10px 14px;border-radius:8px;border:0;background:#2d6;color:#000;font-weight:bold}
+button.sub{background:#555;color:#fff}
+#shot{flex:1;padding:16px;font-size:20px}
+fieldset{border:1px solid #444;margin:8px;padding:8px}
+label{display:block;margin:4px 0}
+label input,label textarea{width:100%;padding:6px;background:#222;color:#eee;border:1px solid #555}
+#log{white-space:pre-wrap;font:12px/1.4 monospace;background:#000;padding:8px;margin:8px;max-height:40vh;overflow:auto}
+#thumbs img{height:72px;margin:2px}
+.note{font-size:12px;color:#aaa;padding:0 8px}
+</style>
+</head>
+<body>
+<div class="note">試作：社内記録用。改ざん検知はありません。公共工事の提出写真（電子小黒板）には使えません。</div>
+<div id="stage"><video id="v" playsinline muted></video><canvas id="ov"></canvas></div>
+<div class="bar">
+  <button id="shot">撮影（重ねて撮る）</button>
+  <label style="display:inline"><button class="sub" id="pick" type="button">純正カメラで撮る（後合成）</button>
+  <input id="file" type="file" accept="image/jpeg" capture="environment" hidden></label>
+</div>
+<div class="bar">
+  <select id="cam"></select>
+  <span>黒板の大きさ <input id="bsize" type="range" min="15" max="70" value="35"></span>
+</div>
+<fieldset><legend>黒板</legend>
+  <label>工種<input id="f_koushu" value="内装工事"></label>
+  <label>場所<input id="f_basho" value="2階 第1会議室"></label>
+  <label>内容<textarea id="f_naiyou" rows="2">天井ボード張り
+施工状況</textarea></label>
+  <label>区分<input id="f_kubun" value="施工状況写真"></label>
+  <label>設計寸法<input id="f_design" value=""></label>
+  <label>実測寸法<input id="f_actual" value=""></label>
+  <label>立会人<input id="f_witness" value=""></label>
+</fieldset>
+<div class="bar">
+  <span id="count">保存 0枚</span>
+  <button class="sub" id="zip">未書き出しを zip で保存</button>
+  <button class="sub" id="share">最新5枚を共有</button>
+  <button class="sub" id="del">書き出し済みを消す</button>
+</div>
+<div id="thumbs" class="bar"></div>
+<div id="log"></div>
+<script>
+"use strict";
+const APP="KoujiKokubanProto", APPVER="0.0.1", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
+const $=s=>document.querySelector(s);
+const log=(...a)=>{ const s=a.join(" "); $("#log").textContent=s+"\n"+$("#log").textContent; console.log("[kb]",s); };
+const devCode = localStorage.kb_dev || (localStorage.kb_dev = Math.random().toString(36).slice(2,6).toUpperCase().replace(/[^A-Z0-9]/g,"X").padEnd(4,"X"));
+
+/* ---------- 黒板の位置（写真に対する割合） ---------- */
+let bx=0.03, by=0.55, bw=0.35; // 左上 x・y と幅（写真の幅に対する割合）
+const BOARD_AR = 0.78; // 高さ／幅
+function fields(){ return {koushu:$("#f_koushu").value.trim(), basho:$("#f_basho").value.trim(), naiyou:$("#f_naiyou").value.replace(/\r\n?/g,"\n").trim(),
+  kubun:$("#f_kubun").value.trim(), design:$("#f_design").value.trim(), actual:$("#f_actual").value.trim(), witness:$("#f_witness").value.trim()}; }
+function wareki(d){ const y=d.getFullYear(); return `令和${y-2018===1?"元":y-2018}年${d.getMonth()+1}月${d.getDate()}日`; }
+
+/* 黒板を描く（プレビューと合成で同じ関数） */
+function drawBoard(ctx, W, H, f, d){
+  const w=bw*W, h=w*BOARD_AR, x=bx*W, y=by*H;
+  ctx.save();
+  ctx.fillStyle="#1f4d2e"; ctx.fillRect(x,y,w,h);
+  ctx.strokeStyle="#fff"; ctx.lineWidth=Math.max(1,w/220); ctx.strokeRect(x,y,w,h);
+  const rows=[["工種",f.koushu],["場所",f.basho],["内容",f.naiyou,3],["設計寸法",f.design],["実測寸法",f.actual],["立会人",f.witness],["撮影日",wareki(d)]];
+  const units=rows.reduce((a,r)=>a+(r[2]||1),0), rh=h*0.92/units, lw=w*0.26;
+  let cy=y;
+  ctx.fillStyle="#fff"; ctx.textBaseline="middle";
+  for(const [k,v,n=1] of rows){
+    const hh=rh*n;
+    ctx.font=`${Math.round(rh*0.55)}px sans-serif`;
+    ctx.fillText(k, x+w*0.02, cy+hh/2, lw-w*0.03);
+    const lines=String(v||"").split("\n").slice(0,n);
+    lines.forEach((t,i)=>ctx.fillText(t, x+lw+w*0.02, cy+rh*(i+0.5), w-lw-w*0.04));
+    cy+=hh;
+    ctx.beginPath(); ctx.moveTo(x,cy); ctx.lineTo(x+w,cy); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(x+lw,y); ctx.lineTo(x+lw,y+h*0.92); ctx.stroke();
+  ctx.font=`${Math.round(rh*0.38)}px sans-serif`;
+  ctx.fillText("社内記録用・改ざん検知なし", x+w*0.02, y+h*0.96, w*0.96);
+  ctx.restore();
+}
+
+/* ---------- カメラ ---------- */
+let stream=null, track=null, imgCap=null;
+async function listCams(){
+  const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");
+  $("#cam").innerHTML=devs.map((d,i)=>`<option value="${d.deviceId}">${d.label||("カメラ"+(i+1))}</option>`).join("");
+  if (localStorage.kb_cam && devs.some(d=>d.deviceId===localStorage.kb_cam)) $("#cam").value=localStorage.kb_cam;
+}
+async function startCam(){
+  if (stream) stream.getTracks().forEach(t=>t.stop());
+  const id=localStorage.kb_cam;
+  const video = id ? {deviceId:{exact:id}} : {facingMode:{ideal:"environment"}};
+  Object.assign(video,{width:{ideal:1920},height:{ideal:1440},aspectRatio:{ideal:4/3}});
+  try{ stream=await navigator.mediaDevices.getUserMedia({video, audio:false}); }
+  catch(e){ log("カメラを開けません:", e.name, e.message); return; }
+  track=stream.getVideoTracks()[0];
+  $("#v").srcObject=stream; await $("#v").play().catch(()=>{});
+  const s=track.getSettings();
+  log(`プレビュー ${s.width}x${s.height} (${(s.width/s.height).toFixed(3)})`);
+  imgCap = ("ImageCapture" in window) ? new ImageCapture(track) : null;
+  if (imgCap){ try{ const c=await imgCap.getPhotoCapabilities(); log(`takePhoto 最大 ${c.imageWidth?.max}x${c.imageHeight?.max}`); }catch(e){ log("getPhotoCapabilities 失敗", e.message); } }
+  else log("ImageCapture なし → プレビューの1コマで撮る");
+  await listCams(); sizeOverlay();
+}
+$("#cam").onchange=()=>{ localStorage.kb_cam=$("#cam").value; startCam(); };
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && (!track || track.readyState==="ended")) startCam(); if(document.visibilityState==="visible") wake(); });
+let wl=null; async function wake(){ try{ wl=await navigator.wakeLock?.request("screen"); }catch(e){} }
+
+/* プレビューの上の黒板 */
+function sizeOverlay(){ const c=$("#ov"), r=$("#stage").getBoundingClientRect(); c.width=r.width*devicePixelRatio; c.height=r.height*devicePixelRatio; paint(); }
+function paint(){ const c=$("#ov"), x=c.getContext("2d"); x.clearRect(0,0,c.width,c.height); drawBoard(x,c.width,c.height,fields(),new Date()); }
+addEventListener("resize",sizeOverlay); document.addEventListener("input",paint);
+$("#bsize").oninput=()=>{ bw=$("#bsize").value/100; paint(); };
+let drag=null;
+$("#ov").addEventListener("pointerdown",e=>{ const r=e.currentTarget.getBoundingClientRect(); drag={dx:(e.clientX-r.left)/r.width-bx, dy:(e.clientY-r.top)/r.height-by}; e.currentTarget.setPointerCapture(e.pointerId); });
+$("#ov").addEventListener("pointermove",e=>{ if(!drag) return; const r=e.currentTarget.getBoundingClientRect();
+  bx=Math.min(1-bw,Math.max(0,(e.clientX-r.left)/r.width-drag.dx)); by=Math.min(0.98,Math.max(0,(e.clientY-r.top)/r.height-drag.dy)); paint(); });
+$("#ov").addEventListener("pointerup",()=>drag=null);
+
+/* ---------- 撮影 ---------- */
+$("#shot").onclick=async()=>{
+  if(!track){ log("カメラが開いていません"); return; }
+  const d=new Date(), t0=performance.now(), f=fields();
+  let blob=null, how="";
+  if (imgCap){ try{ blob=await imgCap.takePhoto(); how="takePhoto"; }catch(e){ log("takePhoto 失敗→1コマ:", e.message); } }
+  const t1=performance.now();
+  let bmp;
+  if (blob) bmp=await createImageBitmap(blob,{imageOrientation:"from-image"});
+  else { bmp=await createImageBitmap($("#v")); how="grab"; }
+  log(`撮影 ${how} ${bmp.width}x${bmp.height} (${(bmp.width/bmp.height).toFixed(3)}) 遅れ ${Math.round(t1-t0)}ms`);
+  await composeSave(bmp, d, f, "live", how);
+};
+$("#pick").onclick=()=>$("#file").click();
+$("#file").onchange=async()=>{
+  const file=$("#file").files[0]; $("#file").value=""; if(!file) return;
+  const f=fields(), buf=await file.arrayBuffer(), dt=exifDate(buf), now=new Date();
+  const age = dt ? Math.round((now-dt)/1000) : null;
+  log(`純正カメラ ${file.name} ${Math.round(file.size/1024)}KB 撮影日時 ${dt?dt.toLocaleString():"なし"} 経過 ${age??"?"}秒`);
+  if (age===null || age<-60 || age>300) log("⚠ 撮影から5分を超える（またはEXIFなし）写真＝本番では受け付けない予定");
+  const bmp=await createImageBitmap(new Blob([buf]),{imageOrientation:"from-image"});
+  await composeSave(bmp, dt||now, f, "after", "capture");
+};
+
+async function composeSave(bmp, d, f, compose, how){
+  const t0=performance.now();
+  const k=Math.min(1, MAXEDGE/Math.max(bmp.width,bmp.height)), W=Math.round(bmp.width*k), H=Math.round(bmp.height*k);
+  let jpeg;
+  try{
+    const c=new OffscreenCanvas(W,H), x=c.getContext("2d");
+    x.drawImage(bmp,0,0,W,H); bmp.close?.();
+    drawBoard(x,W,H,f,d);
+    const raw=new Uint8Array(await (await c.convertToBlob({type:"image/jpeg",quality:0.92})).arrayBuffer());
+    jpeg=withMeta(raw, d, f, compose);
+  }catch(e){ log("合成に失敗:", e.name, e.message); return; }
+  const name=fileName(d);
+  await dbPut({name, time:d.getTime(), exported:false, blob:new Blob([jpeg],{type:"image/jpeg"})});
+  log(`保存 ${name} ${W}x${H} ${Math.round(jpeg.length/1024)}KB 合成 ${Math.round(performance.now()-t0)}ms (${compose}/${how})`);
+  persistOnce(); refresh();
+}
+function fileName(d){ const z=(n,l=2)=>String(n).padStart(l,"0");
+  return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}_${z(d.getMilliseconds(),3)}_${devCode}.jpg`; }
+
+/* ---------- EXIF・XMP を書く ---------- */
+function exifTiff(d){
+  const z=n=>String(n).padStart(2,"0");
+  const dt=`${d.getFullYear()}:${z(d.getMonth()+1)}:${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}\0`;
+  const sub=String(d.getMilliseconds()).padStart(3,"0")+"\0";
+  const o=-d.getTimezoneOffset(), ofs=`${o>=0?"+":"-"}${z(Math.abs(o)/60|0)}:${z(Math.abs(o)%60)}\0`;
+  const sw=`${APP} ${APPVER}\0`;
+  const ifd0=[[0x0112,3,1],[0x0131,2,sw],[0x0132,2,dt],[0x8769,4,0]], ex=[[0x9003,2,dt],[0x9011,2,ofs],[0x9291,2,sub]];
+  const off0=8, offEx=off0+2+ifd0.length*12+4, offData=offEx+2+ex.length*12+4;
+  const data=[]; let dlen=0;
+  const place=s=>{ const b=new TextEncoder().encode(s); const at=offData+dlen; data.push(b); dlen+=b.length+(b.length&1); if(b.length&1) data.push(new Uint8Array(1)); return at; };
+  const buf=new Uint8Array(offData+512), v=new DataView(buf.buffer);
+  buf.set([0x49,0x49,0x2a,0,8,0,0,0]);
+  ifd0[3][2]=offEx;
+  const writeIfd=(at,ents)=>{ v.setUint16(at,ents.length,true);
+    ents.forEach(([tag,type,val],i)=>{ const e=at+2+i*12; v.setUint16(e,tag,true); v.setUint16(e+2,type,true);
+      if(type===2){ const b=new TextEncoder().encode(val); v.setUint32(e+4,b.length,true); if(b.length<=4) buf.set(b,e+8); else v.setUint32(e+8,place(val),true); }
+      else { v.setUint32(e+4,1,true); if(type===3) v.setUint16(e+8,val,true); else v.setUint32(e+8,val,true); } });
+    v.setUint32(at+2+ents.length*12,0,true); };
+  writeIfd(off0,ifd0); writeIfd(offEx,ex);
+  let p=offData; for(const b of data){ buf.set(b,p); p+=b.length; }
+  return buf.slice(0,p);
+}
+const xe=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function xmpXml(f, compose){
+  const it=[["App",APP],["AppVersion",APPVER],["FormatVersion","0"],["Compose",compose],["Tamper","none"],
+    ["ConstructionType",f.koushu],["ShootingSpot",f.basho],["Title",f.naiyou],["PhotoClassification",f.kubun],
+    ["DesignDim",f.design],["ActualDim",f.actual],["Witness",f.witness]];
+  return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">`+
+    `<rdf:Description rdf:about="" xmlns:kb="${NS}">`+it.map(([k,v])=>`<kb:${k}>${xe(v)}</kb:${k}>`).join("")+
+    `</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
+}
+function seg(marker, head, body){ const len=2+head.length+body.length; if(len>65535) throw new Error("区画が64KBを超えます");
+  const s=new Uint8Array(2+len); s[0]=0xFF; s[1]=marker; s[2]=len>>8; s[3]=len&255; s.set(head,4); s.set(body,4+head.length); return s; }
+function withMeta(jpg, d, f, compose){
+  let p=2; if (jpg[2]===0xFF && jpg[3]===0xE0) p=4+((jpg[4]<<8)|jpg[5]); // canvas の JFIF APP0 を外す
+  const exif=seg(0xE1, new TextEncoder().encode("Exif\0\0"), exifTiff(d));
+  const xmp=seg(0xE1, new TextEncoder().encode("http://ns.adobe.com/xap/1.0/\0"), new TextEncoder().encode(xmpXml(f,compose)));
+  const out=new Uint8Array(2+exif.length+xmp.length+jpg.length-p);
+  out.set([0xFF,0xD8]); out.set(exif,2); out.set(xmp,2+exif.length); out.set(jpg.subarray(p),2+exif.length+xmp.length);
+  return out;
+}
+function exifDate(buf){ // 純正カメラの写真の DateTimeOriginal
+  try{ const v=new DataView(buf); let p=2;
+    while(p<v.byteLength-4 && v.getUint8(p)===0xFF){ const m=v.getUint8(p+1), len=v.getUint16(p+2);
+      if(m===0xE1 && v.getUint32(p+4)===0x45786966){ const t=p+10, le=v.getUint16(t)===0x4949, u16=o=>v.getUint16(t+o,le), u32=o=>v.getUint32(t+o,le);
+        const find=(ifd,tag)=>{ const n=u16(ifd); for(let i=0;i<n;i++){ const e=ifd+2+i*12; if(u16(e)===tag) return e; } return -1; };
+        const i0=u32(4), ep=find(i0,0x8769); if(ep<0) return null; const ei=u32(ep+8), de=find(ei,0x9003); if(de<0) return null;
+        let s=""; const o=u32(de+8); for(let i=0;i<19;i++) s+=String.fromCharCode(v.getUint8(t+o+i));
+        const m2=/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(s); return m2?new Date(+m2[1],m2[2]-1,+m2[3],+m2[4],+m2[5],+m2[6]):null; }
+      if(m===0xDA) break; p+=2+len; } }catch(e){} return null; }
+
+/* ---------- 保存（IndexedDB） ---------- */
+const dbP=new Promise((ok,ng)=>{ const r=indexedDB.open("kokuban-proto",1); r.onupgradeneeded=()=>r.result.createObjectStore("photos",{keyPath:"name"}); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); });
+async function tx(mode, fn){ const db=await dbP; return new Promise((ok,ng)=>{ const t=db.transaction("photos",mode), s=t.objectStore("photos"); const r=fn(s); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>ng(t.error); }); }
+const dbPut=o=>tx("readwrite",s=>s.put(o));
+const dbAll=()=>tx("readonly",s=>s.getAll());
+let persisted=false;
+async function persistOnce(){ if(persisted) return; persisted=true;
+  const ok=await navigator.storage?.persist?.(); const est=await navigator.storage?.estimate?.();
+  log(`persist=${ok} 使用 ${Math.round((est?.usage||0)/1048576)}MB / 上限 ${Math.round((est?.quota||0)/1048576)}MB`); }
+async function refresh(){ const all=(await dbAll()).sort((a,b)=>a.time-b.time);
+  $("#count").textContent=`保存 ${all.length}枚（未書き出し ${all.filter(p=>!p.exported).length}）`;
+  $("#thumbs").innerHTML=""; for(const p of all.slice(-8)){ const im=new Image(); im.src=URL.createObjectURL(p.blob); im.onload=()=>URL.revokeObjectURL(im.src); $("#thumbs").append(im); } }
+
+/* ---------- 書き出し ---------- */
+const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+const crc32=b=>{ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+async function zipStore(files){ // 圧縮しない zip（STORE）
+  const parts=[], cent=[]; let off=0;
+  for(const f of files){ const data=new Uint8Array(await f.blob.arrayBuffer()), name=new TextEncoder().encode(f.name), crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30)); h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint32(14,crc,true); h.setUint32(18,data.length,true); h.setUint32(22,data.length,true); h.setUint16(26,name.length,true);
+    parts.push(h.buffer,name,data);
+    const c=new DataView(new ArrayBuffer(46)); c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint32(16,crc,true); c.setUint32(20,data.length,true); c.setUint32(24,data.length,true); c.setUint16(28,name.length,true); c.setUint32(42,off,true);
+    cent.push(c.buffer,name); off+=30+name.length+data.length; }
+  const csize=cent.reduce((a,b)=>a+b.byteLength,0), e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csize,true); e.setUint32(16,off,true);
+  return new Blob([...parts,...cent,e.buffer],{type:"application/zip"}); }
+$("#zip").onclick=async()=>{
+  const all=(await dbAll()).filter(p=>!p.exported).sort((a,b)=>a.time-b.time); if(!all.length){ log("未書き出しの写真はありません"); return; }
+  const z=await zipStore(all), a=document.createElement("a"); a.href=URL.createObjectURL(z); a.download=`kokuban_${all[0].name.slice(0,15)}_${all.length}.zip`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  for(const p of all){ p.exported=true; await dbPut(p); }
+  log(`zip ${all.length}枚 ${Math.round(z.size/1048576*10)/10}MB を保存`); refresh();
+};
+$("#share").onclick=async()=>{
+  const all=(await dbAll()).sort((a,b)=>a.time-b.time).slice(-5), files=all.map(p=>new File([p.blob],p.name,{type:"image/jpeg"}));
+  if(!navigator.canShare?.({files})){ log("この端末は写真の共有に対応していません"); return; }
+  try{ await navigator.share({files}); log(`共有 ${files.length}枚`); }catch(e){ log("共有をやめました:", e.name); }
+};
+let delArm=0;
+$("#del").onclick=async()=>{
+  if(Date.now()-delArm>4000){ delArm=Date.now(); $("#del").textContent="もう一度押すと消します"; setTimeout(()=>$("#del").textContent="書き出し済みを消す",4000); return; }
+  const done=(await dbAll()).filter(p=>p.exported); await tx("readwrite",s=>{ done.forEach(p=>s.delete(p.name)); });
+  log(`書き出し済み ${done.length}枚を消しました`); $("#del").textContent="書き出し済みを消す"; refresh();
+};
+
+log(`UA ${navigator.userAgent}`);
+log(`安全な接続=${isSecureContext}`);
+startCam(); wake(); refresh();
+</script>
+</body>
+</html>
