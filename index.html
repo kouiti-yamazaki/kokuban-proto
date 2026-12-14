@@ -144,6 +144,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
     <button data-tab="content" class="on">書く</button><button data-tab="look">見た目</button><button data-tab="save">保存</button>
   </div>
   <section class="pane on" id="p-content">
+    <label class="fld"><span>工事名</span><input id="f_koujimei"></label>
     <label class="fld"><span>工種</span><input id="f_koushu"></label>
     <label class="fld"><span>場所</span><input id="f_basho"></label>
     <label class="fld"><span>内容</span><textarea id="f_naiyou" rows="2"></textarea></label>
@@ -192,12 +193,12 @@ const isPortrait=()=>matchMedia("(orientation: portrait)").matches;
 const jget=(k,d)=>{ try{ return Object.assign({}, d, JSON.parse(localStorage[k]||"{}")); }catch(e){ return {...d}; } };
 
 /* ---------- 黒板の中身と見た目 ---------- */
-const FIELD_IDS={koushu:"f_koushu",basho:"f_basho",naiyou:"f_naiyou",kubun:"f_kubun",design:"f_design",actual:"f_actual",witness:"f_witness"};
-const FIELD_DEF={koushu:"内装工事",basho:"2階 第1会議室",naiyou:"天井ボード張り\n施工状況",kubun:"施工状況写真",design:"",actual:"",witness:""};
+const FIELD_IDS={koujimei:"f_koujimei",koushu:"f_koushu",basho:"f_basho",naiyou:"f_naiyou",kubun:"f_kubun",design:"f_design",actual:"f_actual",witness:"f_witness"};
+const FIELD_DEF={koujimei:"〇〇ビル改修工事",koushu:"内装工事",basho:"2階 第1会議室",naiyou:"天井ボード張り\n施工状況",kubun:"施工状況写真",design:"",actual:"",witness:""};
 const F0=jget("kb_fields",FIELD_DEF);
-for(const [k,id] of Object.entries(FIELD_IDS)) $("#"+id).value=F0[k];
+for(const [k,id] of Object.entries(FIELD_IDS)) $("#"+id).value=F0[k]??FIELD_DEF[k];
 function fields(){ const g=id=>$("#"+id).value;
-  return {koushu:g("f_koushu").trim(), basho:g("f_basho").trim(), naiyou:g("f_naiyou").replace(/\r\n?/g,"\n").trim(),
+  return {koujimei:g("f_koujimei").trim(), koushu:g("f_koushu").trim(), basho:g("f_basho").trim(), naiyou:g("f_naiyou").replace(/\r\n?/g,"\n").trim(),
     kubun:g("f_kubun").trim(), design:g("f_design").trim(), actual:g("f_actual").trim(), witness:g("f_witness").trim()}; }
 
 /* 位置と大きさは写真に対する割合（x・y は左上、w は写真の幅に対する黒板の幅）。高さは種類ごとの縦横比で決まる */
@@ -205,10 +206,12 @@ const B=jget("kb_board",{layout:"std",color:"green",alpha:0.15,font:1,date:"ware
 window.__kb={B}; // 試験用
 const saveBoard=()=>{ localStorage.kb_board=JSON.stringify(B); };
 
-const LABEL={koushu:"工　種",basho:"場　所",kubun:"区　分",date:"撮影日",design:"設計寸法",actual:"実測寸法",witness:"立会人",naiyou:"内　容"};
+const LABEL={koujimei:"工事名",koushu:"工　種",basho:"場　所",kubun:"区　分",date:"撮影日",design:"設計寸法",actual:"実測寸法",witness:"立会人",naiyou:"内　容"};
 const LAYOUTS={
-  std:   {name:"標準", ar:0.75, cols:[{w:0.56,lw:0.36,rows:[{k:"koushu"},{k:"basho"},{k:"kubun"},{k:"date"},{k:"design"},{k:"actual"},{k:"witness"}]},
-                                  {w:0.44,rows:[{k:"naiyou",big:1}]}]},
+  // 標準：上に工事名を全幅、左に項目、右に備考（内容）を大きく
+  std:   {name:"標準", ar:0.75, head:[{k:"koujimei",u:1.15}],
+          cols:[{w:0.51,lw:0.37,rows:[{k:"koushu"},{k:"date",label:"撮影月日"},{k:"basho",label:"位　置"},{k:"design"},{k:"actual"},{k:"witness"}]},
+                {w:0.49,rows:[{k:"naiyou",big:1,label:"備　考"}]}]},
   simple:{name:"簡易", ar:0.75, cols:[{w:1,lw:0.2,rows:[{k:"koushu"},{k:"basho"},{k:"naiyou",u:3.2,wrap:1},{k:"date"}]}]},
   dim:   {name:"寸法", ar:0.75, cols:[{w:1,lw:0.24,rows:[{k:"koushu"},{k:"basho"},{k:"naiyou",u:1.8,wrap:1},{k:"design",u:1.3},{k:"actual",u:1.3},{k:"date"}]}]},
   tall:  {name:"縦長", ar:1.25, cols:[{w:1,lw:0.27,rows:[{k:"koushu"},{k:"basho"},{k:"kubun"},{k:"date"},{k:"naiyou",u:4,wrap:1},{k:"witness"}]}]},
@@ -224,8 +227,12 @@ function fmtDate(d,how){ const y=d.getFullYear(), m=d.getMonth()+1, dd=d.getDate
 function wrapText(ctx,text,maxW){ const out=[];
   for(const para of String(text).split("\n")){ let cur=""; for(const ch of para){ if(cur && ctx.measureText(cur+ch).width>maxW){ out.push(cur); cur=ch; } else cur+=ch; } out.push(cur); }
   return out; }
-function fitWrapped(ctx,text,maxW,maxH,maxPx){ let px=maxPx, lines=[];
-  for(let i=0;i<14;i++){ ctx.font=`${px}px ${FONT_FAMILY}`; lines=wrapText(ctx,text,maxW); if(lines.length*px*1.18<=maxH || px<5) break; px*=0.88; }
+// 入るまで縮める。改行した行を途中で折らずに済むなら、最大の 6 割までは縮めて折らない方を選ぶ
+function fitWrapped(ctx,text,maxW,maxH,maxPx){ let px=maxPx, lines=[], first=null; const paras=String(text).split("\n").length;
+  for(let i=0;i<14;i++){ ctx.font=`${px}px ${FONT_FAMILY}`; lines=wrapText(ctx,text,maxW);
+    if(lines.length*px*1.18<=maxH || px<5){ if(lines.length===paras || px<maxPx*0.6) break; if(!first) first={px,lines}; }
+    px*=0.92; }
+  if(lines.length>paras && first) return first;
   return {px,lines}; }
 
 /* 黒板を描く（プレビュー・見本・合成で同じ関数）。x,y,w は描く先の画素 */
@@ -241,21 +248,30 @@ function renderBoard(ctx,x,y,w,st,f,d){
   const line=(a,b,c,e)=>{ ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,e); ctx.stroke(); };
   ctx.lineWidth=lw;
   // 単位行の高さはどの種類でも同じ基準（横の黒板の 1/8 ほど）にして、文字の大きさをそろえる
-  const unit=Math.min(...L.cols.map(c=>bh/c.rows.reduce((a,r)=>a+(r.u||1),0))), m=iw*0.015;
+  const U=rows=>rows.reduce((a,r)=>a+(r.u||1),0), head=L.head||[], hu=U(head);
+  const unit=Math.min(...L.cols.map(c=>bh/(hu+U(c.rows)))), m=iw*0.015, hh=unit*hu;
+  // 全幅の行（工事名など）。項目名の幅は左の列にそろえる
+  let hy=iy; const hlw=iw*L.cols[0].w*(L.cols[0].lw||0.3);
+  head.forEach(r=>{ const rh=unit*(r.u||1); ctx.textAlign="left";
+    ctx.font=`${unit*0.5*fs}px ${FONT_FAMILY}`; ctx.fillText(r.label||LABEL[r.k], ix+m*0.7, hy+rh/2, hlw-m*1.4);
+    line(ix+hlw,hy,ix+hlw,hy+rh);
+    ctx.font=`${Math.min(rh*0.62,unit*0.56*fs)}px ${FONT_FAMILY}`; ctx.fillText(val(r.k), ix+hlw+m, hy+rh/2, iw-hlw-2*m);
+    hy+=rh; line(ix,hy,ix+iw,hy); });
   let cx=ix;
   L.cols.forEach((col,ci)=>{
-    const cw=iw*col.w, uh=bh/col.rows.reduce((a,r)=>a+(r.u||1),0), lwp=cw*(col.lw||0);
-    if(ci>0) line(cx,iy,cx,iy+bh);
-    let cy=iy;
+    const cw=iw*col.w, uh=(bh-hh)/U(col.rows), lwp=cw*(col.lw||0);
+    if(ci>0) line(cx,iy+hh,cx,iy+bh);
+    let cy=iy+hh;
     col.rows.forEach(r=>{
       const rh=uh*(r.u||1), v=val(r.k);
       ctx.textAlign="left";
       if(r.big){ // 見出しを左上に小さく、中身を大きく折り返す
-        const lp=unit*0.42*fs; ctx.font=`${lp}px ${FONT_FAMILY}`; ctx.fillText(LABEL[r.k], cx+m, cy+unit*0.45, cw-2*m);
-        const top=cy+unit*0.9, {px,lines}=fitWrapped(ctx,v,cw-2*m,rh-unit*1.0,unit*0.78*fs);
-        ctx.font=`${px}px ${FONT_FAMILY}`; lines.forEach((t,i)=>ctx.fillText(t, cx+m, top+px*1.18*(i+0.5), cw-2*m));
+        ctx.font=`${unit*0.5*fs}px ${FONT_FAMILY}`; ctx.fillText(r.label||LABEL[r.k], cx+m, cy+unit*0.5, cw-2*m);
+        const top=cy+unit, avail=rh-unit*1.1, {px,lines}=fitWrapped(ctx,v,cw-2*m,avail,unit*0.78*fs);
+        const t0=top+Math.max(0,(avail-lines.length*px*1.18)/2); // 残りの高さの中ほどに置く
+        ctx.font=`${px}px ${FONT_FAMILY}`; lines.forEach((t,i)=>ctx.fillText(t, cx+m, t0+px*1.18*(i+0.5), cw-2*m));
       } else {
-        ctx.font=`${unit*0.5*fs}px ${FONT_FAMILY}`; ctx.fillText(LABEL[r.k], cx+m*0.7, cy+rh/2, lwp-m*1.4);
+        ctx.font=`${unit*0.5*fs}px ${FONT_FAMILY}`; ctx.fillText(r.label||LABEL[r.k], cx+m*0.7, cy+rh/2, lwp-m*1.4);
         line(cx+lwp,cy,cx+lwp,cy+rh);
         const vx=cx+lwp+m, vw=cw-lwp-2*m;
         if(r.wrap){ const {px,lines}=fitWrapped(ctx,v,vw,rh*0.92,unit*0.62*fs); ctx.font=`${px}px ${FONT_FAMILY}`;
@@ -479,7 +495,7 @@ function exifTiff(d){
 const xe=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function xmpXml(f, compose){
   const it=[["App",APP],["AppVersion",APPVER],["FormatVersion","0"],["Compose",compose],["Tamper","none"],
-    ["ConstructionType",f.koushu],["ShootingSpot",f.basho],["Title",f.naiyou],["PhotoClassification",f.kubun],
+    ["ConstructionName",f.koujimei],["ConstructionType",f.koushu],["ShootingSpot",f.basho],["Title",f.naiyou],["PhotoClassification",f.kubun],
     ["DesignDim",f.design],["ActualDim",f.actual],["Witness",f.witness]];
   return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">`+
     `<rdf:Description rdf:about="" xmlns:kb="${NS}">`+it.map(([k,v])=>`<kb:${k}>${xe(v)}</kb:${k}>`).join("")+
