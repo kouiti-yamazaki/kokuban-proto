@@ -361,7 +361,7 @@ ov.addEventListener("pointermove",e=>{
     const {ax,ay,sx,sy}=drag;
     let w=Math.max((px-ax)*sx,(py-ay)*sy/ar);
     const maxW=Math.min(sx>0?W-ax:ax, (sy>0?H-ay:ay)/ar);
-    w=Math.max(W*0.12,Math.min(maxW,w));
+    w=Math.min(maxW,Math.max(W*0.12,w));
     const h=w*ar;
     B.w=w/W; B.x=(sx>0?ax:ax-w)/W; B.y=(sy>0?ay:ay-h)/H;
   }
@@ -401,7 +401,7 @@ $("#shot").onclick=async()=>{
   if(isPortrait()){ toast("端末を横にしてください"); return; }
   if(!track){ log("カメラが開いていません"); toast("カメラが開いていません"); return; }
   busy=true; $("#shot").classList.add("busy");
-  const d=new Date(), t0=performance.now(), f=fields(), st={...B}; // 押した瞬間の黒板（位置・種類・色・中身）で固める
+  const d=new Date(), t0=performance.now(), f=fields(), st={...B}, v0=$("#v"), aspect=v0.videoWidth/v0.videoHeight||0; // 押した瞬間の黒板（位置・種類・色・中身）で固める
   snapshotFly();
   try{
     let blob=null, how="";
@@ -411,7 +411,7 @@ $("#shot").onclick=async()=>{
     if (blob) bmp=await createImageBitmap(blob,{imageOrientation:"from-image"});
     else { bmp=await createImageBitmap($("#v")); how="grab"; }
     log(`撮影 ${how} ${bmp.width}x${bmp.height} (${(bmp.width/bmp.height).toFixed(3)}) 遅れ ${Math.round(t1-t0)}ms`);
-    await composeSave(toLandscape(bmp), d, f, "live", how, st);
+    await composeSave(toLandscape(bmp), d, f, "live", how, st, aspect);
   } finally { busy=false; $("#shot").classList.remove("busy"); }
 };
 $("#pick").onclick=()=>$("#file").click();
@@ -426,20 +426,26 @@ $("#file").onchange=async()=>{
   await composeSave(bmp, dt||now, f, "after", "capture", {...B});
 };
 
-async function composeSave(bmp, d, f, compose, how, st){
+async function composeSave(bmp, d, f, compose, how, st, aspect=0){
   const t0=performance.now();
-  const k=Math.min(1, MAXEDGE/Math.max(bmp.width,bmp.height)), W=Math.round(bmp.width*k), H=Math.round(bmp.height*k);
+  // ライブ撮影は、見ていたプレビューと同じ縦横比に中央で切り抜く（黒板の位置を見たとおりにするため）
+  let sx=0, sy=0, sw=bmp.width, sh=bmp.height;
+  if(aspect && Math.abs(sw/sh-aspect)>0.01){
+    if(sw/sh>aspect){ sw=Math.round(sh*aspect); sx=Math.round((bmp.width-sw)/2); } else { sh=Math.round(sw/aspect); sy=Math.round((bmp.height-sh)/2); }
+    log(`写真 ${bmp.width}x${bmp.height} をプレビューの縦横比 ${aspect.toFixed(3)} に切り抜き → ${sw}x${sh}`);
+  }
+  if(sh>sw){ bmp.close?.(); log("縦の写真は保存しない（横向きの撮影だけ）"); toast("横向きで撮ってください"); return; }
+  const k=Math.min(1, MAXEDGE/Math.max(sw,sh)), W=Math.round(sw*k), H=Math.round(sh*k);
   let jpeg;
   try{
     const c=new OffscreenCanvas(W,H), x=c.getContext("2d");
-    x.drawImage(bmp,0,0,W,H); bmp.close?.();
-    const pv=$("#v"), pa=pv.videoWidth/pv.videoHeight, wa=W/H;
-    if(pa && Math.abs(pa-wa)>0.02) log(`⚠ プレビュー ${pa.toFixed(3)} と写真 ${wa.toFixed(3)} の縦横比が違う → 黒板の位置が少しずれる`);
+    x.drawImage(bmp,sx,sy,sw,sh,0,0,W,H); bmp.close?.();
     drawBoard(x,W,H,f,d,st);
     const raw=new Uint8Array(await (await c.convertToBlob({type:"image/jpeg",quality:0.92})).arrayBuffer());
     jpeg=withMeta(raw, d, f, compose);
   }catch(e){ log("合成に失敗:", e.name, e.message); toast("保存に失敗しました"); return; }
-  const name=fileName(d);
+  let name=fileName(d);
+  const have=new Set((await dbAll()).map(p=>p.name)); for(let i=1; have.has(name); i++) name=fileName(new Date(d.getTime()+i));
   await dbPut({name, time:d.getTime(), exported:false, blob:new Blob([jpeg],{type:"image/jpeg"})});
   log(`保存 ${name} ${W}x${H} ${Math.round(jpeg.length/1024)}KB 合成 ${Math.round(performance.now()-t0)}ms (${compose}/${how})`);
   persistOnce(); refresh();
