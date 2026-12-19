@@ -80,6 +80,22 @@ body.editing #editor{display:flex} body.editing #turn{display:none!important}
 .ed-name b{color:var(--c10);font-weight:600}
 .ed-stage{flex:1;min-height:0;position:relative}
 #epv{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+/* 新規＝黒板の写しが一覧へ飛ぶ／上書き＝黄色の判子と光の帯 */
+.bfx{position:absolute;pointer-events:none;z-index:3}
+.bfx.copy{animation:bcopy .9s cubic-bezier(.4,.1,.3,1) forwards;filter:drop-shadow(0 10px 24px rgba(0,0,0,.5))}
+@keyframes bcopy{0%{transform:none;opacity:1}25%{transform:translate(10px,10px) rotate(3deg);opacity:1}
+  100%{transform:translate(var(--tx),var(--ty)) scale(.12) rotate(-12deg);opacity:0}}
+.bfx.plus{left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--c10);color:var(--c60);
+  font:700 44px/64px sans-serif;text-align:center;animation:bplus .9s ease-out forwards}
+@keyframes bplus{0%{transform:scale(.2);opacity:0}30%{transform:scale(1.1);opacity:1}60%{transform:scale(1);opacity:1}100%{transform:scale(1.4);opacity:0}}
+.bfx.stamp{left:50%;top:50%;padding:6px 18px;border:4px solid var(--c10);border-radius:10px;color:var(--c10);background:rgba(27,42,46,.55);
+  font:700 34px/1.2 sans-serif;letter-spacing:.15em;white-space:nowrap;animation:bstamp 1s ease-out forwards}
+@keyframes bstamp{0%{transform:translate(-50%,-50%) scale(2.4) rotate(-14deg);opacity:0}25%{transform:translate(-50%,-50%) scale(.95) rotate(-8deg);opacity:1}
+  35%{transform:translate(-50%,-50%) scale(1) rotate(-8deg)}75%{opacity:1}100%{transform:translate(-50%,-50%) scale(1) rotate(-8deg);opacity:0}}
+.bfx.shine{inset:0;background:linear-gradient(100deg,transparent 35%,rgba(242,178,51,.45) 50%,transparent 65%);background-size:250% 100%;animation:bshine .8s ease-out forwards}
+@keyframes bshine{0%{background-position:120% 0}100%{background-position:-20% 0}}
+#bList.pop,#bSave.pop,#bNew.pop{animation:pop .35s ease-out}
+@media (prefers-reduced-motion:reduce){.bfx{animation-duration:.3s!important}}
 .ed-hint{text-align:center;font-size:13px;opacity:.8;padding:6px}
 .ed-hint b{color:var(--c10)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:0 10px 10px}
@@ -94,6 +110,10 @@ body.field .ed-head, body.field .ed-hint, body.field .chips{display:none} body.f
 .pn-note{font-size:12px;opacity:.85;margin-top:6px;line-height:1.5}
 .pn-note:empty{display:none}
 #panel .btns{margin:8px 0 0}
+#pnZ{display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+body.zsel #pnZ{display:flex}
+#pnZ .btn{padding:8px 12px} #pnZ .zname{font-size:12px;opacity:.8;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#zFile{display:none}
 
 /* 保存した黒板の一覧・初期設定（重ねて出す画面） */
 .modal{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:12px}
@@ -218,6 +238,8 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
     <div class="pn-head"><b id="pnLabel"></b>
       <button class="rb" id="pnMic" aria-label="音声で入力"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div>
     <textarea id="pnText" rows="1" enterkeyhint="next"></textarea>
+    <div id="pnZ"><label class="btn" for="zFile">図面を貼る</label><input type="file" id="zFile" accept="image/*">
+      <button class="btn" id="zRot">回す</button><button class="btn" id="zDel">外す</button><span class="zname" id="zName"></span></div>
     <div class="btns"><button class="btn" id="pnPrev">前</button><button class="btn" id="pnNext">次</button><button class="btn main" id="pnOk">確定</button></div>
     <div class="pn-note" id="pnNote"></div>
   </div>
@@ -251,7 +273,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 
 <script>
 "use strict";
-const APP="KoujiKokubanProto", APPVER="0.0.3", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
+const APP="KoujiKokubanProto", APPVER="0.0.5", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
 const $=s=>document.querySelector(s);
 const log=(...a)=>{ const s=a.join(" "); $("#log").textContent=s+"\n"+$("#log").textContent; console.log("[kb]",s); };
 let toastT=0; const toast=s=>{ const t=$("#toast"); t.textContent=s; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),2200); };
@@ -267,10 +289,13 @@ const saveProject=()=>{ localStorage.kb_project=JSON.stringify(P); };
 // 黒板の中身（作業中の写し）。保存した黒板（kb_boards）から呼び出すとここに入る
 const FIELD_KEYS=["koushu","basho","naiyou","kubun","design","actual","witness"];
 const FIELD_DEF={koushu:"内装工事",basho:"2階 第1会議室",naiyou:"天井ボード張り\n施工状況",kubun:"施工状況写真",design:"",actual:"",witness:""};
-const F={}; { const f0=jget("kb_fields",FIELD_DEF); for(const k of FIELD_KEYS) F[k]=f0[k]??""; }
+const F={}; { const f0=jget("kb_fields",FIELD_DEF); for(const k of FIELD_KEYS) F[k]=f0[k]??""; F.zumen=f0.zumen||""; }
+// 備考に貼る図面：F.zumen は "id:回転" の文字列（例 "z1abc:90"）。画像そのものは IndexedDB「kb-zumen」に置き、localStorage には id だけ
+const ZIMG=new Map(), ZNAME=new Map(); // id → ImageBitmap・元のファイル名
+const zparse=z=>{ const [id,r]=String(z||"").split(":"); return id?{id,rot:(+r||0)%360}:null; };
 const saveFields=()=>{ localStorage.kb_fields=JSON.stringify(F); };
 function fields(src=F){ const o={koujimei:P.name.trim(), company:P.company.trim()};
-  for(const k of FIELD_KEYS) o[k]=String(src[k]||"").replace(/\r\n?/g,"\n").trim(); return o; }
+  for(const k of FIELD_KEYS) o[k]=String(src[k]||"").replace(/\r\n?/g,"\n").trim(); o.zumen=src.zumen||""; return o; }
 
 /* 位置と大きさは写真に対する割合（x・y は左上、w は写真の幅に対する黒板の幅）。高さは種類ごとの縦横比で決まる */
 const B=jget("kb_board",{layout:"std",color:"green",alpha:0.15,font:1,date:"wareki",x:0.05,y:0.6,w:0.36});
@@ -338,9 +363,16 @@ function renderBoard(ctx,x,y,w,st,f,d,hits){
       ctx.textAlign="left"; hits?.push({k:r.k,x:cx,y:cy,w:cw,h:rh});
       if(r.big){ // 見出しを左上に小さく、中身を大きく折り返す
         ctx.font=`${unit*0.5*fs}px ${FONT_FAMILY}`; ctx.fillText(r.label||LABEL[r.k], cx+m, cy+unit*0.5, cw-2*m);
-        const top=cy+unit, avail=rh-unit*1.1, {px,lines}=fitWrapped(ctx,v,cw-2*m,avail,unit*0.78*fs);
+        const top=cy+unit, avail=rh-unit*1.1, z=r.k==="naiyou"&&zparse(f.zumen), zb=z&&ZIMG.get(z.id);
+        if(zb){ // 図面があるときは、文字を上に小さく、残りに図面
+          let ty=top;
+          if(v){ const {px,lines}=fitWrapped(ctx,v,cw-2*m,avail*0.28,unit*0.6*fs); ctx.font=`${px}px ${FONT_FAMILY}`;
+            lines.forEach((t,i)=>ctx.fillText(t, cx+m, ty+px*1.18*(i+0.5), cw-2*m)); ty+=lines.length*px*1.18+m*0.6; }
+          drawZumen(ctx,zb,z.rot,cx+m,ty,cw-2*m,cy+rh-m-ty,lw,C.fg);
+        } else {
+        const {px,lines}=fitWrapped(ctx,v,cw-2*m,avail,unit*0.78*fs);
         const t0=top+Math.max(0,(avail-lines.length*px*1.18)/2); // 残りの高さの中ほどに置く
-        ctx.font=`${px}px ${FONT_FAMILY}`; lines.forEach((t,i)=>ctx.fillText(t, cx+m, t0+px*1.18*(i+0.5), cw-2*m));
+        ctx.font=`${px}px ${FONT_FAMILY}`; lines.forEach((t,i)=>ctx.fillText(t, cx+m, t0+px*1.18*(i+0.5), cw-2*m)); }
       } else {
         ctx.font=`${unit*0.5*fs}px ${FONT_FAMILY}`; ctx.fillText(r.label||LABEL[r.k], cx+m*0.7, cy+rh/2, lwp-m*1.4);
         line(cx+lwp,cy,cx+lwp,cy+rh);
@@ -358,6 +390,14 @@ function renderBoard(ctx,x,y,w,st,f,d,hits){
   ctx.restore();
   return h;
 }
+/* 図面を枠いっぱい（縦横比は保つ）に白い下地で描く。rot は 0/90/180/270 */
+function drawZumen(ctx,bm,rot,x,y,w,h,lw,fg){ if(w<4||h<4) return;
+  const side=rot%180!==0, iw=side?bm.height:bm.width, ih=side?bm.width:bm.height, k=Math.min(w/iw,h/ih), dw=iw*k, dh=ih*k;
+  const dx=x+(w-dw)/2, dy=y+(h-dh)/2;
+  ctx.save(); ctx.fillStyle="#ffffff"; ctx.fillRect(dx,dy,dw,dh);
+  ctx.translate(dx+dw/2,dy+dh/2); ctx.rotate(rot*Math.PI/180);
+  ctx.drawImage(bm,-bm.width*k/2,-bm.height*k/2,bm.width*k,bm.height*k); ctx.restore();
+  ctx.save(); ctx.strokeStyle=fg; ctx.lineWidth=lw; ctx.strokeRect(dx,dy,dw,dh); ctx.restore(); }
 /* 写真（幅 W・高さ H）の上の黒板の画素の位置 */
 function boardRect(W,H,st=B){ const w=st.w*W, h=w*arOf(st); const x=Math.max(0,Math.min(st.x*W,W-w)), y=Math.max(0,Math.min(st.y*H,H-h)); return {x,y,w,h}; }
 function drawBoard(ctx,W,H,f,d,st=B){ const r=boardRect(W,H,st); renderBoard(ctx,r.x,r.y,r.w,st,f,d); return r; }
@@ -571,7 +611,7 @@ const xe=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&
 function xmpXml(f, compose){
   const it=[["App",APP],["AppVersion",APPVER],["FormatVersion","0"],["Compose",compose],["Tamper","none"],
     ["ConstructionName",f.koujimei],["Company",f.company],["ConstructionType",f.koushu],["ShootingSpot",f.basho],["Title",f.naiyou],["PhotoClassification",f.kubun],
-    ["DesignDim",f.design],["ActualDim",f.actual],["Witness",f.witness]];
+    ["DesignDim",f.design],["ActualDim",f.actual],["Witness",f.witness],["Drawing",zparse(f.zumen)?"1":""]];
   return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">`+
     `<rdf:Description rdf:about="" xmlns:kb="${NS}">`+it.map(([k,v])=>`<kb:${k}>${xe(v)}</kb:${k}>`).join("")+
     `</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
@@ -698,7 +738,7 @@ $("#epv").addEventListener("click",e=>{
   selectField(h.k);
 });
 function selectField(k){
-  stopMic(); sel=k; document.body.classList.toggle("field",!!k);
+  stopMic(); sel=k; document.body.classList.toggle("field",!!k); document.body.classList.toggle("zsel",k==="naiyou"); syncZ();
   if(k){ $("#pnLabel").textContent=FIELD_NAME[k]; const t=$("#pnText"); t.value=F[k]||""; t.rows=k==="naiyou"?3:1;
     t.setAttribute("enterkeyhint",k==="naiyou"?"enter":"next"); $("#pnNote").textContent=""; syncMic();
     setTimeout(()=>{ t.focus(); t.setSelectionRange(t.value.length,t.value.length); },30); }
@@ -721,14 +761,28 @@ const saveBoards=()=>{ localStorage.kb_boards=JSON.stringify(BOARDS); localStora
 window.__kb.BOARDS=BOARDS;
 const autoName=()=>[F.koushu,(F.naiyou||"").split("\n")[0]].filter(Boolean).join("・")||"（名前なし）";
 const curBoard=()=>BOARDS.find(b=>b.id===curId);
-const same=b=>b && b.layout===B.layout && FIELD_KEYS.every(k=>(b.fields[k]||"")===(F[k]||""));
+const same=b=>b && b.layout===B.layout && FIELD_KEYS.concat("zumen").every(k=>(b.fields[k]||"")===(F[k]||""));
 function syncBoardName(){ const b=curBoard();
   $("#bName").innerHTML=b? `${b.name.replace(/[<&]/g,"")}${same(b)?"":" <b>・未保存</b>"}` : "<b>まだ保存していない黒板</b>"; }
+/* 新規・上書きの動き */
+function boardFx(kind){
+  const st=$(".ed-stage"), c=$("#epv"); if(!st||!c.width) return;
+  st.querySelectorAll(".bfx").forEach(e=>e.remove());
+  const add=(cls,html)=>{ const e=document.createElement("div"); e.className="bfx "+cls; if(html) e.textContent=html; st.appendChild(e); setTimeout(()=>e.remove(),1200); return e; };
+  if(kind==="new"){
+    const img=document.createElement("img"); img.src=c.toDataURL(); img.className="bfx copy"; img.style.cssText="left:0;top:0;width:100%;height:100%;object-fit:contain";
+    const sr=st.getBoundingClientRect(), lr=$("#bList").getBoundingClientRect();
+    img.style.setProperty("--tx",(lr.left+lr.width/2-(sr.left+sr.width/2))+"px"); img.style.setProperty("--ty",(lr.top+lr.height/2-(sr.top+sr.height/2))+"px");
+    st.appendChild(img); setTimeout(()=>img.remove(),1000); add("plus","＋");
+    setTimeout(()=>{ const l=$("#bList"); l.classList.remove("pop"); void l.offsetWidth; l.classList.add("pop"); },800);
+  }else{ add("shine"); add("stamp","上書き"); }
+  navigator.vibrate?.(kind==="new"?[30,60,30]:40);
+}
 $("#bNew").onclick=()=>{ const b={id:Date.now().toString(36),name:autoName(),fields:{...F},layout:B.layout,time:Date.now()};
-  BOARDS.push(b); curId=b.id; saveBoards(); syncBoardName(); toast("新しい黒板として保存しました"); };
+  BOARDS.push(b); curId=b.id; saveBoards(); syncBoardName(); boardFx("new"); toast("新しい黒板として保存しました"); };
 $("#bSave").onclick=()=>{ const b=curBoard(); if(!b){ $("#bNew").onclick(); return; }
-  Object.assign(b,{name:autoName(),fields:{...F},layout:B.layout,time:Date.now()}); saveBoards(); syncBoardName(); toast("上書き保存しました"); };
-function loadBoard(b){ for(const k of FIELD_KEYS) F[k]=b.fields[k]||""; B.layout=b.layout||"std"; curId=b.id;
+  Object.assign(b,{name:autoName(),fields:{...F},layout:B.layout,time:Date.now()}); saveBoards(); syncBoardName(); boardFx("save"); toast("上書き保存しました"); };
+function loadBoard(b){ for(const k of FIELD_KEYS) F[k]=b.fields[k]||""; F.zumen=b.fields.zumen||""; B.layout=b.layout||"std"; curId=b.id;
   clampBoard(); saveFields(); saveBoard(); saveBoards(); syncLook(); paint(); paintEditor(); syncBoardName(); }
 function openList(){
   const el=$("#blist");
@@ -740,10 +794,44 @@ function openList(){
     it.onclick=e=>{ if(e.target.classList.contains("del")) return; loadBoard(b); $("#listM").classList.remove("on"); toast("呼び出しました"); };
     const del=it.querySelector(".del"); let arm=0;
     del.onclick=()=>{ if(Date.now()-arm>3000){ arm=Date.now(); del.textContent="もう一度で削除"; return; }
-      BOARDS=BOARDS.filter(x=>x.id!==b.id); if(curId===b.id) curId=""; saveBoards(); syncBoardName(); openList(); };
+      BOARDS=BOARDS.filter(x=>x.id!==b.id); if(curId===b.id) curId=""; saveBoards(); syncBoardName(); openList(); zGc(); };
   });
 }
 $("#bList").onclick=openList; $("#listClose").onclick=()=>$("#listM").classList.remove("on");
+
+/* ---------- 備考に貼る図面（画像だけ。端末の中に置き、外へは送らない） ---------- */
+const zdbP=new Promise((ok,ng)=>{ const r=indexedDB.open("kb-zumen",1); r.onupgradeneeded=()=>r.result.createObjectStore("zumen",{keyPath:"id"}); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); });
+const ztx=async(mode,fn)=>{ const db=await zdbP; return new Promise((ok,ng)=>{ const t=db.transaction("zumen",mode), st=t.objectStore("zumen"); let out; const r=fn(st); if(r) r.onsuccess=()=>{ out=r.result; };
+  t.oncomplete=()=>ok(out); t.onerror=()=>ng(t.error); t.onabort=()=>ng(t.error); }); };
+async function zLoad(id){ if(!id||ZIMG.has(id)) return;
+  try{ const rec=await ztx("readonly",s=>s.get(id)); if(!rec){ log("図面が見つかりません", id); return; }
+    ZIMG.set(id, await createImageBitmap(rec.blob)); ZNAME.set(id, rec.name||""); }catch(e){ log("図面を読めません", e.name); } }
+async function zLoadAll(){ const ids=new Set([F.zumen,...BOARDS.map(b=>b.fields.zumen)].map(z=>zparse(z)?.id).filter(Boolean));
+  await Promise.all([...ids].map(zLoad)); paint(); paintEditor(); }
+const zRefs=()=>new Set([F.zumen,...BOARDS.map(b=>b.fields.zumen)].map(z=>zparse(z)?.id).filter(Boolean));
+async function zGc(){ try{ const used=zRefs(), keys=await ztx("readonly",s=>s.getAllKeys());
+  const gone=(keys||[]).filter(k=>!used.has(k)); if(!gone.length) return;
+  await ztx("readwrite",s=>{ gone.forEach(k=>s.delete(k)); }); gone.forEach(k=>{ ZIMG.get(k)?.close?.(); ZIMG.delete(k); ZNAME.delete(k); }); log("使っていない図面を消しました", gone.length); }catch(e){ log("図面の片付けに失敗", e.name); } }
+function syncZ(){ const z=zparse(F.zumen); $("#zRot").disabled=$("#zDel").disabled=!z;
+  $("#zName").textContent= z ? (ZNAME.get(z.id)||"図面") : (B.layout==="std"?"":"図面は「標準」の黒板で描きます"); }
+function setZ(z){ F.zumen=z; saveFields(); syncZ(); paint(); paintEditor(); syncBoardName(); }
+$("#zFile").onchange=async e=>{ const file=e.target.files?.[0]; e.target.value=""; if(!file) return;
+  try{ const MAX=1600, b0=await createImageBitmap(file,{imageOrientation:"from-image"}), k=Math.min(1,MAX/Math.max(b0.width,b0.height));
+    const tw=Math.max(1,Math.round(b0.width*k)), th=Math.max(1,Math.round(b0.height*k)); b0.close?.();
+    // 読む時点で縮める（12MP の写真でもメモリを食わない）。EXIF の向きは画素に反映
+    const bm=await createImageBitmap(file,{imageOrientation:"from-image",resizeWidth:tw,resizeHeight:th,resizeQuality:"high"});
+    const c=new OffscreenCanvas(tw,th), x=c.getContext("2d");
+    x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(bm,0,0,c.width,c.height); bm.close?.();
+    const blob=await c.convertToBlob({type:"image/jpeg",quality:0.9}), id="z"+Date.now().toString(36), name=file.name.replace(/[\u0000-\u001f]/g,"").slice(0,120);
+    await ztx("readwrite",s=>{ s.put({id,name,blob,time:Date.now()}); });
+    ZIMG.set(id, await createImageBitmap(blob)); ZNAME.set(id,name); persistOnce();
+    const old=F.zumen; setZ(id+":0"); log(`図面を貼りました ${c.width}x${c.height} ${Math.round(blob.size/1024)}KB`);
+    if(B.layout!=="std") toast("図面は「標準」の黒板に描かれます"); else toast("図面を貼りました");
+    if(old) zGc();
+  }catch(err){ log("図面を読めません", err.name, err.message); toast("この画像は読めませんでした"); } };
+$("#zRot").onclick=()=>{ const z=zparse(F.zumen); if(z) setZ(z.id+":"+((z.rot+90)%360)); };
+$("#zDel").onclick=()=>{ if(!F.zumen) return; setZ(""); zGc(); toast("図面を外しました"); };
+window.__kb.ZIMG=ZIMG;
 
 /* ---------- 初期設定 ---------- */
 function openSetup(){ $("#s_name").value=P.name; $("#s_start").value=P.start; $("#s_end").value=P.end; $("#s_company").value=P.company; $("#setupM").classList.add("on"); }
@@ -758,13 +846,23 @@ function checkPeriod(d){ const z=n=>String(n).padStart(2,"0"), day=`${d.getFullY
 /* ---------- 音声入力（端末内で認識できるときだけ。音声を外へ送る認識には決して落とさない） ---------- */
 const SR=window.SpeechRecognition; // 接頭辞つきの webkitSpeechRecognition は使わない（音声がサーバーへ送られるため）
 let srState="none", rec=null;
+/* 開始音（上がる2音）・終了音（下がる2音）。端末の中で作る音で、約1秒 */
+let actx=null;
+function chime(up){
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume();
+    const t0=actx.currentTime+0.02, notes=up?[660,990]:[990,620];
+    notes.forEach((f,i)=>{ const o=actx.createOscillator(), g=actx.createGain(), at=t0+i*0.28;
+      o.type="sine"; o.frequency.value=f; g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(0.35,at+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,at+(i?0.7:0.45)); o.connect(g).connect(actx.destination); o.start(at); o.stop(at+0.75); });
+  }catch(e){ log("効果音を鳴らせません", e.name); }
+}
 async function checkMic(){
   if(!(SR && typeof SR.available==="function" && "processLocally" in SR.prototype)){ srState="none"; log("音声入力：端末内の認識に未対応"); return; }
   try{ srState=await SR.available({langs:["ja-JP"],processLocally:true}); }catch(e){ srState="none"; log("音声入力：確かめられません", e.name); }
   log("音声入力：端末内の認識 =", srState); syncMic();
 }
 function syncMic(){ $("#pnMic").classList.toggle("off", srState!=="available"); }
-function stopMic(){ if(rec){ try{ rec.abort(); }catch(e){} rec=null; } $("#pnMic").classList.remove("on"); }
+function stopMic(){ if(rec){ const r=rec; rec=null; try{ r.abort(); }catch(e){} chime(false); } $("#pnMic").classList.remove("on"); }
 let installArm=0;
 $("#pnMic").onclick=async()=>{
   if(rec){ stopMic(); return; }
@@ -783,8 +881,10 @@ $("#pnMic").onclick=async()=>{
   rec.onresult=e=>{ const said=Array.from(e.results).map(r=>r[0].transcript).join(""); t.value=t.value.slice(0,a)+said+t.value.slice(b);
     t.dispatchEvent(new Event("input")); t.setSelectionRange(a+said.length,a+said.length); };
   rec.onerror=e=>{ log("音声入力のエラー", e.error); note.textContent= e.error==="no-speech" ? "声が聞き取れませんでした。" : "音声入力を止めました（"+e.error+"）"; };
-  rec.onend=()=>{ rec=null; $("#pnMic").classList.remove("on"); };
-  try{ rec.start(); $("#pnMic").classList.add("on"); note.textContent="話してください（もう一度押すと止めます）"; }catch(e){ rec=null; note.textContent="音声入力を始められません"; log("音声 start 失敗", e.name); }
+  const me=rec; rec.onend=()=>{ if(rec===me){ rec=null; chime(false); } $("#pnMic").classList.remove("on"); };
+  // 開始音を鳴らし終えてから聞き取りを始める（効果音を拾わないため）
+  chime(true); $("#pnMic").classList.add("on"); note.textContent="ピッの後に話してください（もう一度押すと止めます）";
+  setTimeout(()=>{ if(rec!==me) return; try{ me.start(); note.textContent="話してください（もう一度押すと止めます）"; }catch(e){ rec=null; $("#pnMic").classList.remove("on"); note.textContent="音声入力を始められません"; log("音声 start 失敗", e.name); } },750);
 };
 
 /* 透過が分かるよう、斜めの縞の上に黒板を置いた見本 */
@@ -819,7 +919,7 @@ setInterval(()=>{ if(!drag) paint(); },30000); // 日付が変わったときの
 
 log(`UA ${navigator.userAgent}`);
 log(`安全な接続=${isSecureContext}`);
-syncLook(); syncPortrait(); fitStage(); startCam(); wake(); refresh(); checkMic();
+syncLook(); syncPortrait(); fitStage(); startCam(); wake(); refresh(); checkMic(); zLoadAll();
 if(!P.name && !P.company && !localStorage.kb_setup_later) openSetup(); // 初めて開いたとき
 if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").then(()=>log("オフラインの準備：登録済み")).catch(e=>log("オフラインの準備に失敗:", e.message));
 </script>
