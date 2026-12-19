@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#1B2A2E">
 <title>工事黒板カメラ（試作）</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 /* 色は 60-30-10：墨青（60）・チョーク（30）・安全黄（10）の3色だけ。黒板そのものの色は写真の中身なので数えない */
 :root{
@@ -69,17 +71,43 @@ button{cursor:pointer}
 @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait){#turn{display:flex}}
 
-/* ---------- 黒板に書く画面（縦。キーボードで隠れないよう、見本を上に・入力欄を下に） ---------- */
-#editor{display:none;position:fixed;inset:0;z-index:45;background:var(--c60);flex-direction:column}
+/* ---------- 黒板に書く画面（縦）：黒板を大きく。欄をタップすると下に入力パネル。入力中は黒板とパネルだけ ---------- */
+#editor{display:none;position:fixed;left:0;top:0;width:100%;height:100%;z-index:45;background:var(--c60);flex-direction:column}
 body.editing #editor{display:flex} body.editing #turn{display:none!important}
-.ed-head{display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
-.ed-head h2{margin:0;font-size:17px;flex:1;letter-spacing:.06em}
-.ed-head h2::before{content:"";display:inline-block;width:10px;height:10px;background:var(--c10);border-radius:2px;margin-right:8px;transform:rotate(45deg)}
-#epv{display:block;width:calc(100% - 24px);margin:0 12px;height:min(32vh,46vw);border-radius:8px;border:1px solid var(--c30a);flex:none}
-.ed-hint{display:none;margin:8px 12px 0;font-size:13px}
-@media (orientation:landscape){ .ed-hint{display:block} #epv{height:22vh} }
-.ed-body{flex:1;overflow:auto;padding:4px 12px 45vh;user-select:text}
-.ed-body .fld span small{opacity:.7;letter-spacing:0;margin-left:6px}
+.ed-head{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));flex-wrap:wrap}
+.ed-head .btn{padding:8px 12px}
+.ed-name{flex:1;min-width:0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.ed-name b{color:var(--c10);font-weight:600}
+.ed-stage{flex:1;min-height:0;position:relative}
+#epv{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.ed-hint{text-align:center;font-size:13px;opacity:.8;padding:6px}
+.ed-hint b{color:var(--c10)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:0 10px 10px}
+.chip{border:1px dashed var(--c30b);background:var(--c30a);border-radius:99px;padding:6px 12px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel{display:none;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:2px solid var(--c10);background:var(--c60)}
+body.field .ed-head, body.field .ed-hint, body.field .chips{display:none} body.field #panel{display:block}
+.pn-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.pn-head b{flex:1;font-size:15px;letter-spacing:.1em}
+#pnText{width:100%;padding:10px;border-radius:10px;border:0;background:var(--c30);color:var(--c60);font-size:18px;resize:none;user-select:text}
+#pnMic.on{background:var(--c10);border-color:var(--c10)} #pnMic.on svg{stroke:var(--c60)}
+#pnMic.off{opacity:.45}
+.pn-note{font-size:12px;opacity:.85;margin-top:6px;line-height:1.5}
+.pn-note:empty{display:none}
+#panel .btns{margin:8px 0 0}
+
+/* 保存した黒板の一覧・初期設定（重ねて出す画面） */
+.modal{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:12px}
+.modal.on{display:flex}
+.mbox{background:var(--c60);border:1px solid var(--c30b);border-radius:14px;width:min(560px,100%);max-height:100%;overflow:auto;padding:14px 16px;user-select:text}
+.mbox h2{margin:0 0 6px;font-size:17px;letter-spacing:.06em}
+.mbox h2::before{content:"";display:inline-block;width:10px;height:10px;background:var(--c10);border-radius:2px;margin-right:8px;transform:rotate(45deg)}
+.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+.bitem{border:2px solid var(--c30a);border-radius:10px;padding:6px;background:var(--c30a);display:flex;flex-direction:column;gap:4px;font-size:12px;text-align:left}
+.bitem.on{border-color:var(--c10)}
+.bitem canvas{width:100%;height:96px}
+.bitem .row{display:flex;gap:6px;align-items:center}
+.bitem .row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bitem .row button{border:1px solid var(--c30b);background:none;border-radius:8px;padding:4px 8px;font-size:12px}
 
 /* ---------- 黒板の設定（右からせり出すシート） ---------- */
 #scrim{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s}
@@ -136,7 +164,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
   </div>
   <nav id="rail">
     <div class="rgroup">
-      <button class="rb" id="edit" title="黒板に書く（縦画面）" aria-label="黒板に書く"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
+      <button class="rb" id="edit" title="黒板に書く" aria-label="黒板に書く"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
       <button class="rb" id="openSet" title="黒板の設定" aria-label="黒板の設定"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="1.5"/><path d="M3 9.5h18M9 9.5V18M7 21h10"/></svg></button>
       <button class="rb" id="fs" title="全画面・横向き" aria-label="全画面・横向き"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
@@ -157,7 +185,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
     <button data-tab="look" class="on">見た目</button><button data-tab="save">保存</button>
   </div>
   <section class="pane on" id="p-look">
-    <div class="btns"><button class="btn main" id="edit2">黒板に書く（縦画面）</button></div>
+    <div class="btns"><button class="btn main" id="edit2">黒板に書く</button></div>
     <h3>種類</h3><div class="cards" id="layouts"></div>
     <h3>色</h3><div class="swatches" id="colors"></div>
     <h3>透過率 <output id="alphaOut">15%</output></h3><input type="range" id="alpha" min="0" max="60" step="5">
@@ -170,6 +198,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
     <div id="thumbs"></div>
     <div class="btns"><button class="btn main" id="zip">未書き出しを zip で保存</button></div>
     <div class="btns"><button class="btn" id="share">最新5枚を共有</button><button class="btn" id="del">書き出し済みを消す</button></div>
+    <div class="btns"><button class="btn" id="openSetup">初期設定（工事名・工期・会社名）</button></div>
     <label class="fld"><span>カメラ</span><select id="cam"></select></label>
     <div class="note">社内記録用の試作です。改ざん検知はありません。公共工事の提出写真（電子小黒板）には使えません。民間工事でも、元請けが改ざん検知付きの電子小黒板を指定する現場があります。</div>
     <details><summary>記録（試験用）</summary><div id="log"></div></details>
@@ -177,22 +206,41 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 </aside>
 
 <div id="editor" aria-label="黒板に書く">
-  <div class="ed-head"><h2>黒板に書く</h2><button class="btn main" id="editDone">完了</button></div>
-  <canvas id="epv"></canvas>
-  <div class="ed-hint note">端末を縦にすると打ちやすくなります（完了で撮影の横画面に戻ります）</div>
-  <div class="ed-body">
-    <label class="fld"><span>工事名</span><input id="f_koujimei" enterkeyhint="next"></label>
-    <label class="fld"><span>工種</span><input id="f_koushu" enterkeyhint="next"></label>
-    <label class="fld"><span>位置<small>（場所）</small></span><input id="f_basho" enterkeyhint="next"></label>
-    <div class="two">
-      <label class="fld"><span>設計寸法</span><input id="f_design" enterkeyhint="next"></label>
-      <label class="fld"><span>実測寸法</span><input id="f_actual" enterkeyhint="next"></label>
-    </div>
-    <label class="fld"><span>立会人</span><input id="f_witness" enterkeyhint="next"></label>
-    <label class="fld"><span>備考<small>（内容・改行できます）</small></span><textarea id="f_naiyou" rows="4"></textarea></label>
-    <label class="fld"><span>区分<small>（黒板には出さず、写真の情報にだけ書く）</small></span><input id="f_kubun" enterkeyhint="done"></label>
+  <div class="ed-head">
+    <button class="btn" id="bList">一覧</button><button class="btn" id="bNew">新規</button><button class="btn" id="bSave">上書き</button>
+    <span class="ed-name" id="bName"></span>
+    <button class="btn main" id="editDone">完了</button>
+  </div>
+  <div class="ed-stage"><canvas id="epv"></canvas></div>
+  <div class="ed-hint">記入したい欄を<b>タップ</b></div>
+  <div class="chips" id="chips"></div>
+  <div id="panel">
+    <div class="pn-head"><b id="pnLabel"></b>
+      <button class="rb" id="pnMic" aria-label="音声で入力"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div>
+    <textarea id="pnText" rows="1" enterkeyhint="next"></textarea>
+    <div class="btns"><button class="btn" id="pnPrev">前</button><button class="btn" id="pnNext">次</button><button class="btn main" id="pnOk">確定</button></div>
+    <div class="pn-note" id="pnNote"></div>
   </div>
 </div>
+
+<div class="modal" id="listM"><div class="mbox">
+  <h2>保存した黒板</h2>
+  <div style="font-size:12px;opacity:.8">タップで呼び出し。「新規」で今の中身を別の黒板として、「上書き」で選んでいる黒板に保存します。</div>
+  <div class="blist" id="blist"></div>
+  <div class="btns"><button class="btn" id="listClose">閉じる</button></div>
+</div></div>
+
+<div class="modal" id="setupM"><div class="mbox">
+  <h2>初期設定</h2>
+  <div style="font-size:12px;opacity:.8">工事名は黒板の上の欄に、会社名は黒板の下の端に入ります。工期の外の日に撮るとお知らせします。</div>
+  <label class="fld"><span>工事名</span><input id="s_name" enterkeyhint="next"></label>
+  <div class="two">
+    <label class="fld"><span>工期（始め）</span><input id="s_start" type="date"></label>
+    <label class="fld"><span>工期（終わり）</span><input id="s_end" type="date"></label>
+  </div>
+  <label class="fld"><span>会社名</span><input id="s_company" enterkeyhint="done"></label>
+  <div class="btns"><button class="btn" id="s_later">あとで</button><button class="btn main" id="s_save">保存</button></div>
+</div></div>
 <div id="turn">
   <svg viewBox="0 0 48 48"><rect x="15" y="5" width="18" height="38" rx="3"/><path d="M22 38h4"/></svg>
   <div style="font-size:18px;font-weight:700">端末を横にしてください</div>
@@ -203,7 +251,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 
 <script>
 "use strict";
-const APP="KoujiKokubanProto", APPVER="0.0.2", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
+const APP="KoujiKokubanProto", APPVER="0.0.3", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
 const $=s=>document.querySelector(s);
 const log=(...a)=>{ const s=a.join(" "); $("#log").textContent=s+"\n"+$("#log").textContent; console.log("[kb]",s); };
 let toastT=0; const toast=s=>{ const t=$("#toast"); t.textContent=s; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),2200); };
@@ -212,17 +260,21 @@ const isPortrait=()=>matchMedia("(orientation: portrait)").matches;
 const jget=(k,d)=>{ try{ return Object.assign({}, d, JSON.parse(localStorage[k]||"{}")); }catch(e){ return {...d}; } };
 
 /* ---------- 黒板の中身と見た目 ---------- */
-const FIELD_IDS={koujimei:"f_koujimei",koushu:"f_koushu",basho:"f_basho",naiyou:"f_naiyou",kubun:"f_kubun",design:"f_design",actual:"f_actual",witness:"f_witness"};
-const FIELD_DEF={koujimei:"〇〇ビル改修工事",koushu:"内装工事",basho:"2階 第1会議室",naiyou:"天井ボード張り\n施工状況",kubun:"施工状況写真",design:"",actual:"",witness:""};
-const F0=jget("kb_fields",FIELD_DEF);
-for(const [k,id] of Object.entries(FIELD_IDS)) $("#"+id).value=F0[k]??FIELD_DEF[k];
-function fields(){ const g=id=>$("#"+id).value;
-  return {koujimei:g("f_koujimei").trim(), koushu:g("f_koushu").trim(), basho:g("f_basho").trim(), naiyou:g("f_naiyou").replace(/\r\n?/g,"\n").trim(),
-    kubun:g("f_kubun").trim(), design:g("f_design").trim(), actual:g("f_actual").trim(), witness:g("f_witness").trim()}; }
+// 初期設定（工事名・工期・会社名）。黒板ごとの中身とは別に1つだけ持つ
+const P=jget("kb_project",{name:"",start:"",end:"",company:""});
+if(!localStorage.kb_project){ try{ const old=JSON.parse(localStorage.kb_fields||"{}"); if(old.koujimei) P.name=old.koujimei; }catch(e){} } // 以前の版の工事名を引き継ぐ
+const saveProject=()=>{ localStorage.kb_project=JSON.stringify(P); };
+// 黒板の中身（作業中の写し）。保存した黒板（kb_boards）から呼び出すとここに入る
+const FIELD_KEYS=["koushu","basho","naiyou","kubun","design","actual","witness"];
+const FIELD_DEF={koushu:"内装工事",basho:"2階 第1会議室",naiyou:"天井ボード張り\n施工状況",kubun:"施工状況写真",design:"",actual:"",witness:""};
+const F={}; { const f0=jget("kb_fields",FIELD_DEF); for(const k of FIELD_KEYS) F[k]=f0[k]??""; }
+const saveFields=()=>{ localStorage.kb_fields=JSON.stringify(F); };
+function fields(src=F){ const o={koujimei:P.name.trim(), company:P.company.trim()};
+  for(const k of FIELD_KEYS) o[k]=String(src[k]||"").replace(/\r\n?/g,"\n").trim(); return o; }
 
 /* 位置と大きさは写真に対する割合（x・y は左上、w は写真の幅に対する黒板の幅）。高さは種類ごとの縦横比で決まる */
 const B=jget("kb_board",{layout:"std",color:"green",alpha:0.15,font:1,date:"wareki",x:0.05,y:0.6,w:0.36});
-window.__kb={B}; // 試験用
+window.__kb={B,F,P}; // 試験用
 const saveBoard=()=>{ localStorage.kb_board=JSON.stringify(B); };
 
 const LABEL={koujimei:"工事名",koushu:"工　種",basho:"場　所",kubun:"区　分",date:"撮影日",design:"設計寸法",actual:"実測寸法",witness:"立会人",naiyou:"内　容"};
@@ -255,7 +307,7 @@ function fitWrapped(ctx,text,maxW,maxH,maxPx){ let px=maxPx, lines=[], first=nul
   return {px,lines}; }
 
 /* 黒板を描く（プレビュー・見本・合成で同じ関数）。x,y,w は描く先の画素 */
-function renderBoard(ctx,x,y,w,st,f,d){
+function renderBoard(ctx,x,y,w,st,f,d,hits){
   const L=LAYOUTS[st.layout]||LAYOUTS.std, C=COLORS[st.color]||COLORS.green, h=w*L.ar, fs=st.font||1;
   const val=k=>k==="date"?fmtDate(d,st.date):(f[k]||"");
   ctx.save();
@@ -271,7 +323,7 @@ function renderBoard(ctx,x,y,w,st,f,d){
   const unit=Math.min(...L.cols.map(c=>bh/(hu+U(c.rows)))), m=iw*0.015, hh=unit*hu;
   // 全幅の行（工事名など）。項目名の幅は左の列にそろえる
   let hy=iy; const hlw=iw*L.cols[0].w*(L.cols[0].lw||0.3);
-  head.forEach(r=>{ const rh=unit*(r.u||1); ctx.textAlign="left";
+  head.forEach(r=>{ const rh=unit*(r.u||1); ctx.textAlign="left"; hits?.push({k:r.k,x:ix,y:hy,w:iw,h:rh});
     ctx.font=`${unit*0.5*fs}px ${FONT_FAMILY}`; ctx.fillText(r.label||LABEL[r.k], ix+m*0.7, hy+rh/2, hlw-m*1.4);
     line(ix+hlw,hy,ix+hlw,hy+rh);
     ctx.font=`${Math.min(rh*0.62,unit*0.56*fs)}px ${FONT_FAMILY}`; ctx.fillText(val(r.k), ix+hlw+m, hy+rh/2, iw-hlw-2*m);
@@ -283,7 +335,7 @@ function renderBoard(ctx,x,y,w,st,f,d){
     let cy=iy+hh;
     col.rows.forEach(r=>{
       const rh=uh*(r.u||1), v=val(r.k);
-      ctx.textAlign="left";
+      ctx.textAlign="left"; hits?.push({k:r.k,x:cx,y:cy,w:cw,h:rh});
       if(r.big){ // 見出しを左上に小さく、中身を大きく折り返す
         ctx.font=`${unit*0.5*fs}px ${FONT_FAMILY}`; ctx.fillText(r.label||LABEL[r.k], cx+m, cy+unit*0.5, cw-2*m);
         const top=cy+unit, avail=rh-unit*1.1, {px,lines}=fitWrapped(ctx,v,cw-2*m,avail,unit*0.78*fs);
@@ -302,7 +354,7 @@ function renderBoard(ctx,x,y,w,st,f,d){
     cx+=cw;
   });
   ctx.font=`${foot*0.62}px ${FONT_FAMILY}`; ctx.textAlign="right";
-  ctx.fillText("社内記録用・改ざん検知なし", ix+iw-m, iy+bh+foot/2, iw-2*m);
+  ctx.fillText(f.company||"社内記録用・改ざん検知なし", ix+iw-m, iy+bh+foot/2, iw-2*m); // 下端は会社名（未設定なら従来の文言）
   ctx.restore();
   return h;
 }
@@ -382,7 +434,7 @@ ov.addEventListener("pointerdown",e=>{
   const corners=[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]];
   const hit=corners.findIndex(([cx,cy])=>Math.hypot(px-cx,py-cy)<=HANDLE+16);
   if(hit>=0){ const [ax,ay]=corners[3-hit]; drag={mode:"size",ax,ay,sx:hit%2?1:-1,sy:hit>1?1:-1}; }
-  else if(px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h) drag={mode:"move",dx:px-r.x,dy:py-r.y};
+  else if(px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h) drag={mode:"move",dx:px-r.x,dy:py-r.y,x0:px,y0:py,t0:performance.now(),moved:false};
   else return;
   drag.pid=e.pointerId; ov.setPointerCapture(e.pointerId);
 });
@@ -390,6 +442,8 @@ ov.addEventListener("pointermove",e=>{
   if(!drag || e.pointerId!==drag.pid) return;
   const rc=ov.getBoundingClientRect(), W=rc.width, H=rc.height, px=e.clientX-rc.left, py=e.clientY-rc.top, ar=arOf(B);
   if(drag.mode==="move"){
+    if(!drag.moved && Math.hypot(px-drag.x0,py-drag.y0)<8) return; // 指のぶれは動かさない（タップと区別）
+    drag.moved=true;
     const w=B.w*W, h=w*ar;
     B.x=Math.max(0,Math.min(W-w,px-drag.dx))/W; B.y=Math.max(0,Math.min(H-h,py-drag.dy))/H;
   } else { // 対角の角を止めたまま、縦横比を変えずに拡げ縮め
@@ -402,7 +456,9 @@ ov.addEventListener("pointermove",e=>{
   }
   paint();
 });
-const endDrag=e=>{ if(drag && e.pointerId===drag.pid){ drag=null; saveBoard(); } };
+const endDrag=e=>{ if(!drag || e.pointerId!==drag.pid) return;
+  const tap=e.type==="pointerup" && drag.mode==="move" && !drag.moved && performance.now()-drag.t0<400;
+  drag=null; if(tap) openEditor(); else saveBoard(); }; // 黒板をタップ（四隅以外）で編集を開く
 ov.addEventListener("pointerup",endDrag); ov.addEventListener("pointercancel",endDrag);
 
 /* ---------- 撮影 ---------- */
@@ -437,7 +493,7 @@ $("#shot").onclick=async()=>{
   if(!track){ log("カメラが開いていません"); toast("カメラが開いていません"); return; }
   busy=true; $("#shot").classList.add("busy");
   const d=new Date(), t0=performance.now(), f=fields(), st={...B}, v0=$("#v"), aspect=v0.videoWidth/v0.videoHeight||0; // 押した瞬間の黒板（位置・種類・色・中身）で固める
-  snapshotFly();
+  snapshotFly(); checkPeriod(d);
   try{
     let blob=null, how="";
     if (imgCap){ try{ blob=await imgCap.takePhoto(); how="takePhoto"; }catch(e){ log("takePhoto 失敗→1コマ:", e.message); } }
@@ -514,7 +570,7 @@ function exifTiff(d){
 const xe=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function xmpXml(f, compose){
   const it=[["App",APP],["AppVersion",APPVER],["FormatVersion","0"],["Compose",compose],["Tamper","none"],
-    ["ConstructionName",f.koujimei],["ConstructionType",f.koushu],["ShootingSpot",f.basho],["Title",f.naiyou],["PhotoClassification",f.kubun],
+    ["ConstructionName",f.koujimei],["Company",f.company],["ConstructionType",f.koushu],["ShootingSpot",f.basho],["Title",f.naiyou],["PhotoClassification",f.kubun],
     ["DesignDim",f.design],["ActualDim",f.actual],["Witness",f.witness]];
   return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">`+
     `<rdf:Description rdf:about="" xmlns:kb="${NS}">`+it.map(([k,v])=>`<kb:${k}>${xe(v)}</kb:${k}>`).join("")+
@@ -599,33 +655,147 @@ function showTab(t){ curTab=t; document.querySelectorAll(".tabs button").forEach
   document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id==="p-"+t)); if(t==="look") paintCards(); }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
-/* 黒板に書く画面：全画面なら縦に固定し、完了で横に戻す（全画面でないときは端末を回してもらう） */
+/* ---------- 黒板に書く画面 ---------- */
+async function tryLock(o){ try{ await screen.orientation.lock(o); log("向きを固定:",o); return true; }catch(e){ log("向きを固定できません:",o,e.name); return false; } }
 async function openEditor(){
-  closeSheet(); document.body.classList.add("editing");
-  if(document.fullscreenElement){ try{ await screen.orientation.lock("portrait"); }catch(e){ log("縦に固定できません:", e.name); } }
-  setTimeout(paintMini,250);
+  closeSheet(); document.body.classList.add("editing"); selectField(null); syncBoardName();
+  tryLock("portrait"); // 全画面・インストールした PWA なら縦になる。だめなら端末を回してもらう
+  setTimeout(paintEditor,60); setTimeout(paintEditor,400);
 }
 async function closeEditor(){
-  document.activeElement?.blur?.(); document.body.classList.remove("editing");
-  if(document.fullscreenElement){ try{ await screen.orientation.lock("landscape"); }catch(e){ log("横に固定できません:", e.name); } }
-  setTimeout(fitStage,250);
+  selectField(null); document.activeElement?.blur?.(); document.body.classList.remove("editing");
+  tryLock("landscape"); setTimeout(fitStage,250);
 }
 $("#edit").onclick=openEditor; $("#edit2").onclick=openEditor; $("#editDone").onclick=closeEditor;
-// 打っている欄をキーボードの上に出す
-document.addEventListener("focusin",e=>{ if(e.target.closest?.("#editor")) setTimeout(()=>e.target.scrollIntoView({block:"center",behavior:"smooth"}),320); });
-// 「次へ」で次の欄へ
-document.querySelectorAll("#editor input").forEach((el,i,all)=>el.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); const n=all[i+1]; n?n.focus():el.blur(); } }));
-addEventListener("resize",()=>{ if(document.body.classList.contains("editing")) paintMini(); });
+
+// 欄の名前と順（撮影日は自動・工事名は初期設定なので入力の順には入れない）
+const FIELD_NAME={koushu:"工種",basho:"位置（場所）",naiyou:"備考（内容）",kubun:"区分",design:"設計寸法",actual:"実測寸法",witness:"立会人"};
+const drawnKeys=layout=>{ const L=LAYOUTS[layout]||LAYOUTS.std, ks=[]; (L.head||[]).forEach(r=>ks.push(r.k)); L.cols.forEach(c=>c.rows.forEach(r=>ks.push(r.k))); return ks; };
+const order=()=>{ const d=drawnKeys(B.layout).filter(k=>FIELD_KEYS.includes(k)); return d.concat(FIELD_KEYS.filter(k=>!d.includes(k))); };
+let sel=null, hits=[];
+function paintEditor(){
+  if(!document.body.classList.contains("editing")) return;
+  const c=$("#epv"), r=c.getBoundingClientRect(); if(!r.width||!r.height) return;
+  const k=devicePixelRatio; c.width=Math.round(r.width*k); c.height=Math.round(r.height*k);
+  const x=c.getContext("2d"), W=c.width, H=c.height, ar=arOf(B), m=10*k;
+  x.fillStyle="#1B2A2E"; x.fillRect(0,0,W,H);
+  const bw=Math.min(W-2*m,(H-2*m)/ar), bx=(W-bw)/2, by=(H-bw*ar)/2, hs=[];
+  renderBoard(x,bx,by,bw,{...B,alpha:0},fields(),new Date(),hs);
+  hits=hs.map(h=>({k:h.k,x:h.x/k,y:h.y/k,w:h.w/k,h:h.h/k})); window.__kb.hits=hits;
+  const s=hs.find(h=>h.k===sel);
+  if(s){ x.save(); x.strokeStyle="#F2B233"; x.lineWidth=4*k; x.strokeRect(s.x+2*k,s.y+2*k,s.w-4*k,s.h-4*k); x.restore(); }
+  // 今の種類で黒板に描かない欄は、黒板の下のチップで書く
+  const drawn=drawnKeys(B.layout);
+  $("#chips").innerHTML=FIELD_KEYS.filter(k=>!drawn.includes(k)).map(k=>`<button class="chip" data-k="${k}">${FIELD_NAME[k]}：${(F[k]||"（なし）").replace(/[<&]/g,"").replace(/\n/g," ")}</button>`).join("");
+  document.querySelectorAll("#chips .chip").forEach(b=>b.onclick=()=>selectField(b.dataset.k));
+}
+$("#epv").addEventListener("click",e=>{
+  const r=$("#epv").getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
+  const h=hits.find(h=>px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h);
+  if(!h){ if(sel) selectField(null); return; }
+  if(h.k==="date"){ toast("撮影日は撮った日が自動で入ります"); return; }
+  if(h.k==="koujimei"){ openSetup(); return; }
+  selectField(h.k);
+});
+function selectField(k){
+  stopMic(); sel=k; document.body.classList.toggle("field",!!k);
+  if(k){ $("#pnLabel").textContent=FIELD_NAME[k]; const t=$("#pnText"); t.value=F[k]||""; t.rows=k==="naiyou"?3:1;
+    t.setAttribute("enterkeyhint",k==="naiyou"?"enter":"next"); $("#pnNote").textContent=""; syncMic();
+    setTimeout(()=>{ t.focus(); t.setSelectionRange(t.value.length,t.value.length); },30); }
+  paintEditor(); setTimeout(paintEditor,300); // 枠の大きさが変わるので、すぐ描き直して当たり判定を合わせる
+}
+function step(n){ const o=order(), i=o.indexOf(sel); selectField(o[(i+n+o.length)%o.length]); }
+$("#pnText").addEventListener("input",()=>{ if(!sel) return; let v=$("#pnText").value; if(sel!=="naiyou") v=v.replace(/\n/g,""); F[sel]=v; saveFields(); paint(); paintEditor(); syncBoardName(); });
+$("#pnText").addEventListener("keydown",e=>{ if(e.key==="Enter" && sel!=="naiyou"){ e.preventDefault(); step(1); } });
+$("#pnPrev").onclick=()=>step(-1); $("#pnNext").onclick=()=>step(1);
+$("#pnOk").onclick=()=>{ document.activeElement?.blur?.(); selectField(null); };
+// キーボードが出ても入力パネルが隠れないよう、見えている高さに合わせる（全画面でキーボードが重なる機種への備え）
+if(window.visualViewport){ const vv=visualViewport, fit=()=>{ const ed=$("#editor"); ed.style.height=vv.height+"px"; ed.style.top=vv.offsetTop+"px"; paintEditor(); };
+  vv.addEventListener("resize",fit); vv.addEventListener("scroll",fit); }
+addEventListener("resize",()=>paintEditor());
+
+/* ---------- 保存した黒板（新規・上書き・一覧） ---------- */
+let BOARDS=[]; try{ BOARDS=JSON.parse(localStorage.kb_boards||"[]"); }catch(e){}
+let curId=localStorage.kb_cur||"";
+const saveBoards=()=>{ localStorage.kb_boards=JSON.stringify(BOARDS); localStorage.kb_cur=curId; window.__kb.BOARDS=BOARDS; };
+window.__kb.BOARDS=BOARDS;
+const autoName=()=>[F.koushu,(F.naiyou||"").split("\n")[0]].filter(Boolean).join("・")||"（名前なし）";
+const curBoard=()=>BOARDS.find(b=>b.id===curId);
+const same=b=>b && b.layout===B.layout && FIELD_KEYS.every(k=>(b.fields[k]||"")===(F[k]||""));
+function syncBoardName(){ const b=curBoard();
+  $("#bName").innerHTML=b? `${b.name.replace(/[<&]/g,"")}${same(b)?"":" <b>・未保存</b>"}` : "<b>まだ保存していない黒板</b>"; }
+$("#bNew").onclick=()=>{ const b={id:Date.now().toString(36),name:autoName(),fields:{...F},layout:B.layout,time:Date.now()};
+  BOARDS.push(b); curId=b.id; saveBoards(); syncBoardName(); toast("新しい黒板として保存しました"); };
+$("#bSave").onclick=()=>{ const b=curBoard(); if(!b){ $("#bNew").onclick(); return; }
+  Object.assign(b,{name:autoName(),fields:{...F},layout:B.layout,time:Date.now()}); saveBoards(); syncBoardName(); toast("上書き保存しました"); };
+function loadBoard(b){ for(const k of FIELD_KEYS) F[k]=b.fields[k]||""; B.layout=b.layout||"std"; curId=b.id;
+  clampBoard(); saveFields(); saveBoard(); saveBoards(); syncLook(); paint(); paintEditor(); syncBoardName(); }
+function openList(){
+  const el=$("#blist");
+  if(!BOARDS.length){ el.innerHTML='<div style="opacity:.8;font-size:13px">まだありません。「新規」で今の黒板を保存できます。</div>'; }
+  else el.innerHTML=BOARDS.slice().reverse().map(b=>`<div class="bitem${b.id===curId?" on":""}" data-id="${b.id}"><canvas></canvas><div class="row"><span>${b.name.replace(/[<&]/g,"")}</span><button class="del">削除</button></div></div>`).join("");
+  $("#listM").classList.add("on");
+  el.querySelectorAll(".bitem").forEach(it=>{ const b=BOARDS.find(x=>x.id===it.dataset.id);
+    sample(it.querySelector("canvas"),{...B,layout:b.layout},fields(b.fields));
+    it.onclick=e=>{ if(e.target.classList.contains("del")) return; loadBoard(b); $("#listM").classList.remove("on"); toast("呼び出しました"); };
+    const del=it.querySelector(".del"); let arm=0;
+    del.onclick=()=>{ if(Date.now()-arm>3000){ arm=Date.now(); del.textContent="もう一度で削除"; return; }
+      BOARDS=BOARDS.filter(x=>x.id!==b.id); if(curId===b.id) curId=""; saveBoards(); syncBoardName(); openList(); };
+  });
+}
+$("#bList").onclick=openList; $("#listClose").onclick=()=>$("#listM").classList.remove("on");
+
+/* ---------- 初期設定 ---------- */
+function openSetup(){ $("#s_name").value=P.name; $("#s_start").value=P.start; $("#s_end").value=P.end; $("#s_company").value=P.company; $("#setupM").classList.add("on"); }
+$("#s_save").onclick=()=>{ P.name=$("#s_name").value.trim(); P.start=$("#s_start").value; P.end=$("#s_end").value; P.company=$("#s_company").value.trim();
+  if(P.start && P.end && P.start>P.end){ toast("工期の始めと終わりが逆です"); return; }
+  saveProject(); $("#setupM").classList.remove("on"); paint(); paintEditor(); toast("初期設定を保存しました"); };
+$("#s_later").onclick=()=>{ localStorage.kb_setup_later="1"; $("#setupM").classList.remove("on"); };
+$("#openSetup").onclick=()=>{ closeSheet(); openSetup(); };
+function checkPeriod(d){ const z=n=>String(n).padStart(2,"0"), day=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+  if((P.start && day<P.start) || (P.end && day>P.end)){ log(`工期外 ${day}（${P.start}〜${P.end}）`); setTimeout(()=>toast("工期の外の日付です（保存はします）"),900); } }
+
+/* ---------- 音声入力（端末内で認識できるときだけ。音声を外へ送る認識には決して落とさない） ---------- */
+const SR=window.SpeechRecognition; // 接頭辞つきの webkitSpeechRecognition は使わない（音声がサーバーへ送られるため）
+let srState="none", rec=null;
+async function checkMic(){
+  if(!(SR && typeof SR.available==="function" && "processLocally" in SR.prototype)){ srState="none"; log("音声入力：端末内の認識に未対応"); return; }
+  try{ srState=await SR.available({langs:["ja-JP"],processLocally:true}); }catch(e){ srState="none"; log("音声入力：確かめられません", e.name); }
+  log("音声入力：端末内の認識 =", srState); syncMic();
+}
+function syncMic(){ $("#pnMic").classList.toggle("off", srState!=="available"); }
+function stopMic(){ if(rec){ try{ rec.abort(); }catch(e){} rec=null; } $("#pnMic").classList.remove("on"); }
+let installArm=0;
+$("#pnMic").onclick=async()=>{
+  if(rec){ stopMic(); return; }
+  const note=$("#pnNote");
+  if(srState==="downloadable"){
+    if(Date.now()-installArm>5000){ installArm=Date.now(); note.textContent="端末の中で音声を認識するための日本語データを入れます（入力した中身は送りません）。もう一度マイクを押すと始めます。"; return; }
+    note.textContent="日本語データを入れています…";
+    try{ const ok=await SR.install({langs:["ja-JP"],processLocally:true}); log("音声データ install =",ok); }catch(e){ log("音声データを入れられません", e.name); }
+    await checkMic(); note.textContent= srState==="available" ? "準備ができました。マイクを押して話してください。" : "まだ使えません。しばらくしてから試してください。"; return;
+  }
+  if(srState==="downloading"){ note.textContent="日本語データを準備中です。しばらくしてから試してください。"; return; }
+  if(srState!=="available"){ note.textContent="この端末ではアプリ内の音声入力が使えません。キーボードのマイクを使ってください（キーボードの音声入力は、キーボード側の設定によって外へ送られることがあります）。"; return; }
+  rec=new SR(); rec.processLocally=true; rec.lang="ja-JP"; rec.interimResults=false; rec.continuous=false;
+  if(rec.processLocally!==true){ rec=null; srState="none"; syncMic(); note.textContent="端末内の認識が使えないため止めました。"; return; } // 念のため
+  const t=$("#pnText"), a=t.selectionStart??t.value.length, b=t.selectionEnd??t.value.length;
+  rec.onresult=e=>{ const said=Array.from(e.results).map(r=>r[0].transcript).join(""); t.value=t.value.slice(0,a)+said+t.value.slice(b);
+    t.dispatchEvent(new Event("input")); t.setSelectionRange(a+said.length,a+said.length); };
+  rec.onerror=e=>{ log("音声入力のエラー", e.error); note.textContent= e.error==="no-speech" ? "声が聞き取れませんでした。" : "音声入力を止めました（"+e.error+"）"; };
+  rec.onend=()=>{ rec=null; $("#pnMic").classList.remove("on"); };
+  try{ rec.start(); $("#pnMic").classList.add("on"); note.textContent="話してください（もう一度押すと止めます）"; }catch(e){ rec=null; note.textContent="音声入力を始められません"; log("音声 start 失敗", e.name); }
+};
 
 /* 透過が分かるよう、斜めの縞の上に黒板を置いた見本 */
 function stripes(x,w,h){ x.fillStyle="#3a4a4d"; x.fillRect(0,0,w,h); x.strokeStyle="#5b6b6e"; x.lineWidth=Math.max(2,h/18);
   for(let i=-h;i<w;i+=h/5){ x.beginPath(); x.moveTo(i,h); x.lineTo(i+h,0); x.stroke(); } }
-function sample(canvas,st){ const r=canvas.getBoundingClientRect(); if(!r.width) return; const k=devicePixelRatio;
+function sample(canvas,st,f=fields()){ const r=canvas.getBoundingClientRect(); if(!r.width) return; const k=devicePixelRatio;
   canvas.width=Math.round(r.width*k); canvas.height=Math.round(r.height*k); const x=canvas.getContext("2d"), W=canvas.width, H=canvas.height;
-  stripes(x,W,H); const ar=arOf(st), bh=H*0.88, bw=Math.min(W*0.92,bh/ar); renderBoard(x,(W-bw)/2,(H-bw*ar)/2,bw,st,fields(),new Date()); }
-function paintMini(){ if(document.body.classList.contains("open")) sample($("#mini"),B); if(document.body.classList.contains("editing")) sample($("#epv"),B); }
+  stripes(x,W,H); const ar=arOf(st), bh=H*0.88, bw=Math.min(W*0.92,bh/ar); renderBoard(x,(W-bw)/2,(H-bw*ar)/2,bw,st,f,new Date()); }
+function paintMini(){ if(document.body.classList.contains("open")) sample($("#mini"),B); }
 function paintCards(){ document.querySelectorAll(".card").forEach(c=>sample(c.querySelector("canvas"),{...B,layout:c.dataset.k})); }
-function setLook(k,v){ B[k]=v; clampBoard(); saveBoard(); syncLook(); paint(); if(k!=="alpha") paintCards(); }
+function setLook(k,v){ B[k]=v; clampBoard(); saveBoard(); syncLook(); paint(); if(k!=="alpha") paintCards(); if(k==="layout") syncBoardName(); }
 function clampBoard(){ const s=$("#stage").getBoundingClientRect(), a=s.width&&s.height? s.width/s.height : 4/3;
   B.w=Math.min(B.w,1,1/(arOf(B)*a)); B.x=Math.max(0,Math.min(1-B.w,B.x)); B.y=Math.max(0,Math.min(1-B.w*arOf(B)*a,B.y)); }
 $("#layouts").innerHTML=Object.entries(LAYOUTS).map(([k,L])=>`<button class="card" data-k="${k}"><canvas></canvas>${L.name}</button>`).join("");
@@ -645,12 +815,13 @@ function syncLook(){
   document.querySelectorAll("#datefmt button").forEach(b=>b.classList.toggle("on",b.dataset.v===B.date));
   $("#alpha").value=Math.round(B.alpha*100); $("#alphaOut").textContent=Math.round(B.alpha*100)+"%";
 }
-document.addEventListener("input",e=>{ if(e.target.id?.startsWith("f_")){ localStorage.kb_fields=JSON.stringify(fields()); paint(); if($("#p-look").classList.contains("on")) paintCards(); } });
 setInterval(()=>{ if(!drag) paint(); },30000); // 日付が変わったときのため
 
 log(`UA ${navigator.userAgent}`);
 log(`安全な接続=${isSecureContext}`);
-syncLook(); syncPortrait(); fitStage(); startCam(); wake(); refresh();
+syncLook(); syncPortrait(); fitStage(); startCam(); wake(); refresh(); checkMic();
+if(!P.name && !P.company && !localStorage.kb_setup_later) openSetup(); // 初めて開いたとき
+if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").then(()=>log("オフラインの準備：登録済み")).catch(e=>log("オフラインの準備に失敗:", e.message));
 </script>
 </body>
 </html>
