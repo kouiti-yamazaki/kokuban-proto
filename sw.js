@@ -1,6 +1,6 @@
 // オフラインで開くための service worker（試作）
 // 中身を直したら VERSION を上げる → 新しい版を入れて、古いキャッシュを消す
-const VERSION = "kb-proto-0.0.5"; // index.html の APPVER と合わせる（smoke で確かめる）
+const VERSION = "kb-proto-0.0.6"; // index.html の APPVER と合わせる（smoke で確かめる）
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

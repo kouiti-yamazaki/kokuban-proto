@@ -273,7 +273,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 
 <script>
 "use strict";
-const APP="KoujiKokubanProto", APPVER="0.0.5", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
+const APP="KoujiKokubanProto", APPVER="0.0.6", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
 const $=s=>document.querySelector(s);
 const log=(...a)=>{ const s=a.join(" "); $("#log").textContent=s+"\n"+$("#log").textContent; console.log("[kb]",s); };
 let toastT=0; const toast=s=>{ const t=$("#toast"); t.textContent=s; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),2200); };
@@ -845,7 +845,8 @@ function checkPeriod(d){ const z=n=>String(n).padStart(2,"0"), day=`${d.getFullY
 
 /* ---------- 音声入力（端末内で認識できるときだけ。音声を外へ送る認識には決して落とさない） ---------- */
 const SR=window.SpeechRecognition; // 接頭辞つきの webkitSpeechRecognition は使わない（音声がサーバーへ送られるため）
-let srState="none", rec=null;
+let srState="none", rec=null, srWhy="";
+const chromeVer=()=>(navigator.userAgent.match(/Chrome\/(\d+)/)||[])[1]||"?";
 /* 開始音（上がる2音）・終了音（下がる2音）。端末の中で作る音で、約1秒 */
 let actx=null;
 function chime(up){
@@ -857,8 +858,11 @@ function chime(up){
   }catch(e){ log("効果音を鳴らせません", e.name); }
 }
 async function checkMic(){
-  if(!(SR && typeof SR.available==="function" && "processLocally" in SR.prototype)){ srState="none"; log("音声入力：端末内の認識に未対応"); return; }
+  if(!(SR && typeof SR.available==="function" && "processLocally" in SR.prototype)){ srState="none";
+    srWhy=`この Chrome（${chromeVer()}）には、端末の中だけで認識する仕組みがまだありません。Chrome を最新にすると使えるようになるかもしれません。`; log("音声入力：端末内の認識に未対応", "Chrome", chromeVer()); return; }
   try{ srState=await SR.available({langs:["ja-JP"],processLocally:true}); }catch(e){ srState="none"; log("音声入力：確かめられません", e.name); }
+  srWhy= srState==="unavailable" ? `この端末の Chrome（${chromeVer()}）は、日本語を端末の中だけで認識できません（日本語のデータが用意されていない）。`
+    : srState==="none" ? `端末の中で認識できるかを確かめられませんでした（Chrome ${chromeVer()}）。` : "";
   log("音声入力：端末内の認識 =", srState); syncMic();
 }
 function syncMic(){ $("#pnMic").classList.toggle("off", srState!=="available"); }
@@ -874,7 +878,7 @@ $("#pnMic").onclick=async()=>{
     await checkMic(); note.textContent= srState==="available" ? "準備ができました。マイクを押して話してください。" : "まだ使えません。しばらくしてから試してください。"; return;
   }
   if(srState==="downloading"){ note.textContent="日本語データを準備中です。しばらくしてから試してください。"; return; }
-  if(srState!=="available"){ note.textContent="この端末ではアプリ内の音声入力が使えません。キーボードのマイクを使ってください（キーボードの音声入力は、キーボード側の設定によって外へ送られることがあります）。"; return; }
+  if(srState!=="available"){ note.textContent=srWhy+"アプリ内の音声入力は使えないため、キーボードのマイクを使ってください（キーボードの音声入力は、キーボード側の設定によって外へ送られることがあります）。"; log("音声入力：", srState, srWhy); return; }
   rec=new SR(); rec.processLocally=true; rec.lang="ja-JP"; rec.interimResults=false; rec.continuous=false;
   if(rec.processLocally!==true){ rec=null; srState="none"; syncMic(); note.textContent="端末内の認識が使えないため止めました。"; return; } // 念のため
   const t=$("#pnText"), a=t.selectionStart??t.value.length, b=t.selectionEnd??t.value.length;
