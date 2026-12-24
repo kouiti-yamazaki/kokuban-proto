@@ -36,6 +36,7 @@ button{cursor:pointer}
 #crumb{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:13px;margin-bottom:8px}
 #crumb button{border:1px solid var(--c30b);background:var(--c30a);border-radius:99px;padding:4px 10px;font-size:13px}
 #pgrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;align-content:start}
+#pgrid .more{grid-column:1/-1}
 #pgrid .fold{border:1px solid var(--c30b);background:var(--c30a);border-radius:10px;padding:14px 10px;text-align:left;font-size:13px;display:flex;flex-direction:column;gap:4px}
 #pgrid .fold b{font-size:15px;color:var(--c10);word-break:break-all}
 #pgrid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;border:1px solid var(--c30b);background:#000}
@@ -250,6 +251,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
     <h3>音声入力</h3>
     <label class="chk"><input type="checkbox" id="netSr"><span>端末の中で認識できないときは、ネットの音声認識を使う。<b>話した声は Google のサーバーへ送られて文字になります</b>（黒板に書く中身が外へ出ます）。ネットにつながっていないと使えません。</span></label>
     <div class="note">社内記録用の試作です。改ざん検知はありません。公共工事の提出写真（電子小黒板）には使えません。民間工事でも、元請けが改ざん検知付きの電子小黒板を指定する現場があります。</div>
+    <div class="note">公開ページ（jyouyou.info）では、使い方の改善のため、操作の回数（起動・撮影・保存の方式など）を Google アナリティクスで数えます。写真・黒板に入力した文字・工事名・会社名・ファイル名は送りません。</div>
     <details><summary>記録（試験用）</summary><div id="log"></div></details>
   </section>
 </aside>
@@ -290,6 +292,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
     <label class="fld"><span>工期（終わり）</span><input id="s_end" type="date"></label>
   </div>
   <label class="fld"><span>会社名</span><input id="s_company" enterkeyhint="done"></label>
+  <div class="note" id="costNote">公開ページ（jyouyou.info）では、使い方の改善のため、操作の回数（起動・撮影・保存の方式など）を Google アナリティクスで数えます。写真・黒板に入力した文字・工事名・会社名・ファイル名は送りません。</div>
   <div class="btns"><button class="btn" id="s_later">あとで</button><button class="btn main" id="s_save">保存</button></div>
 </div></div>
 <div id="turn">
@@ -302,10 +305,10 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 
 <script>
 "use strict";
-const APP="KoujiKokubanProto", APPVER="0.0.7", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
+const APP="KoujiKokubanProto", APPVER="0.0.9", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
 const $=s=>document.querySelector(s);
 const log=(...a)=>{ const s=a.join(" "); $("#log").textContent=s+"\n"+$("#log").textContent; console.log("[kb]",s); };
-let toastT=0; const toast=s=>{ const t=$("#toast"); t.textContent=s; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),2200); };
+let toastT=0; const toast=(s,ms=2200)=>{ const t=$("#toast"); t.textContent=s; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),ms); };
 const devCode = localStorage.kb_dev || (localStorage.kb_dev = Math.random().toString(36).slice(2,6).toUpperCase().replace(/[^A-Z0-9]/g,"X").padEnd(4,"X"));
 const isPortrait=()=>matchMedia("(orientation: portrait)").matches;
 const jget=(k,d)=>{ try{ return Object.assign({}, d, JSON.parse(localStorage[k]||"{}")); }catch(e){ return {...d}; } };
@@ -438,6 +441,36 @@ function drawZumen(ctx,bm,rot,x,y,w,h,lw,fg){ if(w<4||h<4) return;
 function boardRect(W,H,st=B){ const w=st.w*W, h=w*arOf(st); const x=Math.max(0,Math.min(st.x*W,W-w)), y=Math.max(0,Math.min(st.y*H,H-h)); return {x,y,w,h}; }
 function drawBoard(ctx,W,H,f,d,st=B){ const r=boardRect(W,H,st); renderBoard(ctx,r.x,r.y,r.w,st,f,d); return r; }
 
+/* ---------- 計測（工事写真台帳ジェネレーターと同じ方式・2026-12-20 オーナー決定）----------
+   公開ページ（jyouyou.info）でだけ GA4 を読み込み、操作の回数を数える。file://・localhost・試験用の GitHub Pages では読み込みも通信もしない。
+   ⚠ 写真・黒板に入力した文字・工事名・会社名・ファイル名・図面・位置は送らない＝パラメータは許可リスト（TRACK_ENUMS／TRACK_INTS）の値だけ通す。
+   ⚠ イベント名は kokuban_ で始める。click は送らない。発火は gaTrack() 1本だけ（カメラの track と別の名前）。計測の失敗で撮影・保存を止めない */
+const GA_MEASUREMENT_ID="G-27BSK97L9C", ANALYTICS_HOST="jyouyou.info", GA_PAGE_TITLE="工事黒板カメラ";
+const B01=["1","0"];
+const TRACK_ENUMS={ how:["live","after"], size:["1280","1600","2048","orig"], q:["std","high"], layout:["std","simple","dim","tall"],
+  zumen:B01, to_dir:B01, ok:B01, standalone:B01, has_dir:B01, fmt:["zip","share","dir"], action:["new","save","load","del"],
+  sr:["local","net","none"], voice:["local","net"], kind:["camera","compose","dir","voice","save"] };
+const TRACK_INTS={ zoom:[1,4], n:[0,9999] };
+const analyticsAllowed=host=>host===ANALYTICS_HOST;
+const kokubanEventOk=name=>typeof name==="string" && /^kokuban_[a-z0-9_]+$/.test(name) && !/(^|_)click($|_)/.test(name.slice(8));
+function trackPayload(name,params){ if(!kokubanEventOk(name)) return null;
+  const out={}, src=params||{}, has=(o,k)=>({}).hasOwnProperty.call(o,k);
+  Object.keys(src).forEach(k=>{ const v=src[k];
+    if(has(TRACK_ENUMS,k)){ if(typeof v==="string" && TRACK_ENUMS[k].indexOf(v)>=0) out[k]=v; }
+    else if(has(TRACK_INTS,k)){ const r=TRACK_INTS[k]; if(typeof v==="number" && Number.isInteger(v) && v>=r[0] && v<=r[1]) out[k]=v; } });
+  return {name,params:out}; }
+function analyticsBase(loc){ let q; try{ q=new URLSearchParams(loc.search||""); }catch(e){ q=new URLSearchParams(""); }
+  const base={page_title:GA_PAGE_TITLE, page_location:String(loc.origin||"")+String(loc.pathname||"")}; if(q.get("ga_debug")==="1") base.debug_mode=true; return base; }
+let analyticsReady=false;
+function initAnalytics(){ if(analyticsReady || !analyticsAllowed(location.hostname)) return false; analyticsReady=true;
+  const base=analyticsBase(location); window.dataLayer=window.dataLayer||[]; window.gtag=function(){ window.dataLayer.push(arguments); };
+  window.gtag("js",new Date()); window.gtag("set",{page_title:base.page_title,page_location:base.page_location}); window.gtag("config",GA_MEASUREMENT_ID,base);
+  const sc=document.createElement("script"); sc.async=true; sc.src="https://www.googletagmanager.com/gtag/js?id="+GA_MEASUREMENT_ID; sc.onerror=()=>{}; document.head.appendChild(sc); return true; }
+function gaTrack(name,params){ if(!analyticsAllowed(location.hostname)) return false; const p=trackPayload(name,params); if(!p) return false;
+  try{ initAnalytics(); const base=analyticsBase(location), ev=Object.assign({page_title:base.page_title,page_location:base.page_location},p.params);
+    if(base.debug_mode) ev.debug_mode=true; window.gtag("event",p.name,ev); }catch(e){ return false; } return true; }
+window.__kb.trackPayload=trackPayload; // 試験用
+
 /* ---------- カメラ ---------- */
 let stream=null, track=null, imgCap=null, photo43=null; // photo43＝takePhoto に頼む 4:3 の大きさ
 async function listCams(){
@@ -451,7 +484,7 @@ async function startCam(){
   const video = id ? {deviceId:{exact:id}} : {facingMode:{ideal:"environment"}};
   Object.assign(video,{width:{ideal:1920},height:{ideal:1440},aspectRatio:{ideal:4/3}});
   try{ stream=await navigator.mediaDevices.getUserMedia({video, audio:false}); }
-  catch(e){ log("カメラを開けません:", e.name, e.message); toast("カメラを開けません"); return; }
+  catch(e){ log("カメラを開けません:", e.name, e.message); toast("カメラを開けません"); gaTrack("kokuban_err",{kind:"camera"}); return; }
   track=stream.getVideoTracks()[0];
   $("#v").srcObject=stream; await $("#v").play().catch(()=>{});
   const s=track.getSettings();
@@ -559,20 +592,24 @@ ov.addEventListener("pointerup",endDrag); ov.addEventListener("pointercancel",en
 
 /* ---------- 撮影 ---------- */
 let busy=false;
-function snapshotFly(){
+// 押した瞬間：白い光だけ出し、その瞬間の画面の写し（飛ぶ動きの絵）を作っておく。
+// 飛ぶ動き・振動は、アプリの中へ保存できてから（fly()）。失敗したら捨てる＝撮れたように見せない
+function snapshotPrep(){
   const st=$("#stage"), r=st.getBoundingClientRect(), v=$("#v");
   const c=document.createElement("canvas"); c.width=Math.round(r.width); c.height=Math.round(r.height);
   const x=c.getContext("2d"); try{ const q=cropRect(v.videoWidth,v.videoHeight); x.drawImage(v,q.sx,q.sy,q.sw,q.sh,0,0,c.width,c.height); }catch(e){}
-  drawBoard(x,c.width,c.height,fields(),new Date());
-  const t=$("#thumb").getBoundingClientRect();
-  Object.assign(c.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
-  c.style.setProperty("--tx",(t.left+t.width/2-(r.left+r.width/2))+"px");
-  c.style.setProperty("--ty",(t.top+t.height/2-(r.top+r.height/2))+"px");
-  c.className="fly"; document.body.append(c);
-  c.addEventListener("animationend",()=>{ c.remove(); const th=$("#thumb"); th.classList.remove("pop"); void th.offsetWidth; th.classList.add("pop"); },{once:true});
+  try{ drawBoard(x,c.width,c.height,fields(),new Date()); }catch(e){}
   const fl=$("#flash"); fl.classList.remove("on"); void fl.offsetWidth; fl.classList.add("on");
-  navigator.vibrate?.(20);
+  return { fly(){ const r2=st.getBoundingClientRect(), t=$("#thumb").getBoundingClientRect();
+    Object.assign(c.style,{left:r2.left+"px",top:r2.top+"px",width:r2.width+"px",height:r2.height+"px"});
+    c.style.setProperty("--tx",(t.left+t.width/2-(r2.left+r2.width/2))+"px");
+    c.style.setProperty("--ty",(t.top+t.height/2-(r2.top+r2.height/2))+"px");
+    c.className="fly"; document.body.append(c);
+    c.addEventListener("animationend",()=>{ c.remove(); const th=$("#thumb"); th.classList.remove("pop"); void th.offsetWidth; th.classList.add("pop"); },{once:true});
+    navigator.vibrate?.(20); } };
 }
+const SAVE_NG="保存できませんでした（端末の空き容量を確かめてください）。もう一度撮ってください";
+function saveFailed(e, where){ log(`保存に失敗（${where}）:`, e?.name, e?.message); toast(SAVE_NG, 6000); navigator.vibrate?.([60,80,60]); gaTrack("kokuban_err",{kind:"save"}); }
 /* 縦の画像が来たら横に回す（端末を横に固定していても縦で返す機種がある想定。向きは実機で確かめる） */
 function toLandscape(bmp){
   const v=$("#v"), ang=(screen.orientation?.angle??90);
@@ -588,10 +625,10 @@ $("#shot").onclick=async()=>{
   if(isPortrait()){ toast("端末を横にしてください"); return; }
   if(!track){ log("カメラが開いていません"); toast("カメラが開いていません"); return; }
   busy=true; $("#shot").classList.add("busy");
-  const dirOk=dirPerm(true); // 押した瞬間（ユーザーの操作の内）にフォルダの権限を求める
-  const d=new Date(), t0=performance.now(), f=fields(), st={...B}, z=ZOOM; // 押した瞬間の黒板（位置・種類・色・中身）とズームで固める
-  snapshotFly(); checkPeriod(d);
   try{
+    const dirOk=dirPerm(true); // 押した瞬間（ユーザーの操作の内）にフォルダの権限を求める
+    const d=new Date(), t0=performance.now(), f=fields(), st={...B}, z=ZOOM; // 押した瞬間の黒板（位置・種類・色・中身）とズームで固める
+    const snap=snapshotPrep(); checkPeriod(d);
     let blob=null, how="";
     if (imgCap && photo43){ try{ blob=await imgCap.takePhoto(photo43); how=`takePhoto(4:3 ${photo43.imageWidth}x${photo43.imageHeight})`; }catch(e){ log("4:3 の指定で撮れない→指定なし:", e.name); photo43=null; } }
     if (imgCap && !blob){ try{ blob=await imgCap.takePhoto(); how="takePhoto"; }catch(e){ log("takePhoto 失敗→1コマ:", e.message); } }
@@ -600,24 +637,27 @@ $("#shot").onclick=async()=>{
     if (blob) bmp=await createImageBitmap(blob,{imageOrientation:"from-image"});
     else { bmp=await createImageBitmap($("#v")); how="grab"; }
     log(`撮影 ${how} ${bmp.width}x${bmp.height} (${(bmp.width/bmp.height).toFixed(3)}) 遅れ ${Math.round(t1-t0)}ms`);
-    await composeSave(toLandscape(bmp), d, f, "live", how, st, z, dirOk);
-  } finally { busy=false; $("#shot").classList.remove("busy"); }
+    if(await composeSave(toLandscape(bmp), d, f, "live", how, st, z, dirOk)) snap.fly();
+  } catch(e){ saveFailed(e,"撮影"); }
+  finally { busy=false; $("#shot").classList.remove("busy"); }
 };
 $("#pick").onclick=()=>$("#file").click();
 $("#file").onchange=async()=>{
   const file=$("#file").files[0]; $("#file").value=""; if(!file) return;
+  try{
   const f=fields(), buf=await file.arrayBuffer(), dt=exifDate(buf), now=new Date();
   const age = dt ? Math.round((now-dt)/1000) : null;
   log(`純正カメラ ${file.name} ${Math.round(file.size/1024)}KB 撮影日時 ${dt?dt.toLocaleString():"なし"} 経過 ${age??"?"}秒`);
   if (age===null || age<-60 || age>300) log("⚠ 撮影から5分を超える（またはEXIFなし）写真＝本番では受け付けない予定");
   const bmp=await createImageBitmap(new Blob([buf]),{imageOrientation:"from-image"});
   if(bmp.height>bmp.width){ bmp.close?.(); log("縦の写真は使わない（横向きの撮影だけ）"); toast("横向きで撮った写真だけ使えます"); return; }
-  await composeSave(bmp, dt||now, f, "after", "capture", {...B}, 1, dirPerm(false));
+  if(await composeSave(bmp, dt||now, f, "after", "capture", {...B}, 1, dirPerm(false))) { toast("黒板を合成して保存しました"); navigator.vibrate?.(20); }
+  } catch(e){ saveFailed(e,"純正カメラの写真"); }
 };
 
 async function composeSave(bmp, d, f, compose, how, st, z=1, dirOk=Promise.resolve(false)){
   const t0=performance.now();
-  if(bmp.height>bmp.width){ bmp.close?.(); log("縦の写真は保存しない（横向きの撮影だけ）"); toast("横向きで撮ってください"); return; }
+  if(bmp.height>bmp.width){ bmp.close?.(); log("縦の写真は保存しない（横向きの撮影だけ）"); toast("横向きで撮ってください"); return false; }
   // 4:3 に中央で切り抜き、ズームの分だけさらに中央を切り抜く（プレビューと同じ計算）→ 決めた大きさに縮める
   const q=cropRect(bmp.width,bmp.height,z), sx=Math.round(q.sx), sy=Math.round(q.sy), sw=Math.round(q.sw), sh=Math.round(q.sh);
   const W=OUT.size ? OUT.size : Math.min(sw, MAXEDGE), H=Math.round(W/ASPECT), qual=(OUT_Q.find(o=>o[0]===OUT.q)||OUT_Q[0])[2];
@@ -629,16 +669,20 @@ async function composeSave(bmp, d, f, compose, how, st, z=1, dirOk=Promise.resol
     drawBoard(x,W,H,f,d,st);
     const raw=new Uint8Array(await (await c.convertToBlob({type:"image/jpeg",quality:qual})).arrayBuffer());
     jpeg=withMeta(raw, d, f, compose);
-  }catch(e){ log("合成に失敗:", e.name, e.message); toast("保存に失敗しました"); return; }
-  let name=fileName(d);
-  const have=new Set((await dbAll()).map(p=>p.name)); for(let i=1; have.has(name); i++) name=fileName(new Date(d.getTime()+i));
-  const rec={name, time:d.getTime(), exported:false, project:f.koujimei, blob:new Blob([jpeg],{type:"image/jpeg"})};
-  await dbPut(rec); // 先にアプリの中へ（フォルダへ書けなくても失わない）
+  }catch(e){ log("合成に失敗:", e?.name, e?.message); toast("保存に失敗しました"); gaTrack("kokuban_err",{kind:"compose"}); return false; }
+  let name=fileName(d), rec;
+  try{ // 先にアプリの中へ（フォルダへ書けなくても失わない）。ここで失敗したら必ず知らせる（黙って失わない）
+    const have=new Set((await dbAll()).map(p=>p.name)); for(let i=1; have.has(name); i++) name=fileName(new Date(d.getTime()+i));
+    rec={name, time:d.getTime(), exported:false, project:f.koujimei, blob:new Blob([jpeg],{type:"image/jpeg"})};
+    await dbPut(rec);
+  }catch(e){ saveFailed(e,"アプリの中"); refresh().catch(()=>{}); return false; }
   log(`保存 ${name} ${W}x${H} ${Math.round(jpeg.length/1024)}KB 合成 ${Math.round(performance.now()-t0)}ms (${compose}/${how})`);
   persistOnce();
   if(dirH){ if(!(await dirOk)) toast("フォルダには未保存（アプリの中にあります。設定の「未書き出しをフォルダへ」で入れられます）");
-    else if(await writeToDir(rec)){ rec.exported=true; await dbPut(rec); } else toast("フォルダに保存できませんでした（アプリの中には残っています）"); }
-  refresh();
+    else if(await writeToDir(rec)){ rec.exported=true; try{ await dbPut(rec); }catch(e){ log("書き出し済みの印を付けられません", e.name); } } else { toast("フォルダに保存できませんでした（アプリの中には残っています）"); gaTrack("kokuban_err",{kind:"dir"}); } }
+  gaTrack("kokuban_shot",{how:compose, size:OUT.size?String(OUT.size):"orig", q:OUT.q, layout:st.layout, zoom:Math.min(4,Math.max(1,Math.round(z))), zumen:zparse(f.zumen)?"1":"0", to_dir:rec.exported?"1":"0", ok:"1"});
+  refresh().catch(e=>log("一覧を更新できません", e.name));
+  return true;
 }
 function fileName(d){ const z=(n,l=2)=>String(n).padStart(l,"0");
   return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}_${z(d.getMilliseconds(),3)}_${devCode}.jpg`; }
@@ -696,8 +740,34 @@ function exifDate(buf){ // 純正カメラの写真の DateTimeOriginal
       if(m===0xDA) break; p+=2+len; } }catch(e){} return null; }
 
 /* ---------- 保存（IndexedDB） ---------- */
-const dbP=new Promise((ok,ng)=>{ const r=indexedDB.open("kokuban-proto",1); r.onupgradeneeded=()=>r.result.createObjectStore("photos",{keyPath:"name"}); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); });
-async function tx(mode, fn){ const db=await dbP; return new Promise((ok,ng)=>{ const t=db.transaction("photos",mode), s=t.objectStore("photos"); const r=fn(s); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>ng(t.error); }); }
+// 名前は kb で始める（同じオリジンの工事写真管理アプリと分ける）。0.0.8 までは "kokuban-proto" ＝開いたときに一度だけ移す
+const PHOTO_DB="kb-photos", OLD_PHOTO_DB="kokuban-proto";
+const abortErr=t=>t.error||new DOMException("トランザクションが取り消されました","AbortError");
+// error のときの t.error は null のことがある（要求の error が上へ伝わった時点）→ 要求の error を先に見る
+const txErr=(t,ev)=>(ev&&ev.target&&ev.target.error)||t.error||abortErr(t);
+const dbP=new Promise((ok,ng)=>{ const r=indexedDB.open(PHOTO_DB,1); r.onupgradeneeded=()=>r.result.createObjectStore("photos",{keyPath:"name"}); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); })
+  .then(async db=>{ try{ await migrateOldPhotos(db); }catch(e){ log("旧い保存場所からの移し替えに失敗（旧い方は残しています）", e?.name, e?.message); } return db; });
+async function migrateOldPhotos(db){
+  if(!indexedDB.databases) return;
+  if(!(await indexedDB.databases()).some(d=>d.name===OLD_PHOTO_DB)) return;
+  const old=await new Promise((ok,ng)=>{ const r=indexedDB.open(OLD_PHOTO_DB); r.onupgradeneeded=()=>r.transaction.abort(); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); });
+  // 旧い DB そのものは消さない：0.0.8 のタブが開いたままだと削除が待たされ、その間にそのタブで撮った写真が後で一緒に消えるため。
+  // 新しい方へ書けた（または同じ名前が既にある）写真だけを旧い方から消す＝残りは次に開いたときに移る
+  try{
+    if(!old.objectStoreNames.contains("photos")) return;
+    const recs=await new Promise((ok,ng)=>{ const t=old.transaction("photos","readonly"), q=t.objectStore("photos").getAll(); t.oncomplete=()=>ok(q.result||[]); t.onerror=ev=>ng(txErr(t,ev)); t.onabort=()=>ng(abortErr(t)); });
+    if(!recs.length) return;
+    await new Promise((ok,ng)=>{ const t=db.transaction("photos","readwrite"), s=t.objectStore("photos");
+      recs.forEach(p=>{ const q=s.add(p); q.onerror=e=>{ e.preventDefault(); e.stopPropagation(); }; }); // 同じ名前が新しい方にあれば上書きしない
+      t.oncomplete=()=>ok(); t.onerror=ev=>ng(txErr(t,ev)); t.onabort=()=>ng(abortErr(t)); });
+    await new Promise((ok,ng)=>{ const t=old.transaction("photos","readwrite"), s=t.objectStore("photos"); recs.forEach(p=>s.delete(p.name));
+      t.oncomplete=()=>ok(); t.onerror=ev=>ng(txErr(t,ev)); t.onabort=()=>ng(abortErr(t)); });
+    log(`旧い保存場所の写真 ${recs.length}枚を移しました`);
+  } finally { old.close(); } }
+// 失敗（error）だけでなく取り消し（abort：容量不足など）でも必ず決着させる＝シャッターが「処理中」のまま止まらない
+async function tx(mode, fn){ const db=await dbP; return new Promise((ok,ng)=>{ const t=db.transaction("photos",mode), s=t.objectStore("photos");
+  t.oncomplete=()=>ok(r&&r.result); t.onerror=ev=>ng(txErr(t,ev)); t.onabort=()=>ng(abortErr(t));
+  let r; try{ r=fn(s); }catch(e){ try{ t.abort(); }catch(_){} ng(e); } }); }
 const dbPut=o=>tx("readwrite",s=>s.put(o));
 const dbAll=()=>tx("readonly",s=>s.getAll());
 let persisted=false;
@@ -706,7 +776,8 @@ async function persistOnce(){ if(persisted) return; persisted=true;
   log(`persist=${ok} 使用 ${Math.round((est?.usage||0)/1048576)}MB / 上限 ${Math.round((est?.quota||0)/1048576)}MB`); }
 let thumbUrl=null;
 async function refresh(){ const all=(await dbAll()).sort((a,b)=>a.time-b.time);
-  $("#count").textContent=`保存 ${all.length}枚（未書き出し ${all.filter(p=>!p.exported).length}）`;
+  const zc=all.filter(p=>!p.exported&&p.zipped).length;
+  $("#count").textContent=`保存 ${all.length}枚（未書き出し ${all.filter(p=>!p.exported&&!p.zipped).length}${zc?`・zip済み ${zc}`:""}）`;
   $("#nbadge").textContent=all.length;
   if(thumbUrl) URL.revokeObjectURL(thumbUrl); thumbUrl=null;
   if(all.length){ thumbUrl=URL.createObjectURL(all[all.length-1].blob); $("#thumb").style.backgroundImage=`url(${thumbUrl})`; } else $("#thumb").style.backgroundImage="";
@@ -715,7 +786,7 @@ async function refresh(){ const all=(await dbAll()).sort((a,b)=>a.time-b.time);
 /* ---------- 保存先のフォルダ（File System Access。Android の Chrome 132 以降） ---------- */
 let dirH=null;
 const hdbP=new Promise((ok,ng)=>{ const r=indexedDB.open("kb-dir",1); r.onupgradeneeded=()=>r.result.createObjectStore("h"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); });
-const hdb=async(mode,fn)=>{ const db=await hdbP; return new Promise((ok,ng)=>{ const t=db.transaction("h",mode), r=fn(t.objectStore("h")); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>ng(t.error); }); };
+const hdb=async(mode,fn)=>{ const db=await hdbP; return new Promise((ok,ng)=>{ const t=db.transaction("h",mode), r=fn(t.objectStore("h")); t.oncomplete=()=>ok(r&&r.result); t.onerror=ev=>ng(txErr(t,ev)); t.onabort=()=>ng(abortErr(t)); }); };
 const safeName=s=>String(s||"").replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").replace(/^[.\s]+|[.\s]+$/g,"").slice(0,60)||"工事名なし";
 const ymd=t=>{ const d=new Date(t), z=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`; };
 // 権限を確かめる。ask=true はユーザーの操作の内で呼ぶ（Android では権限が残らないため、開くたびに求める）
@@ -737,7 +808,7 @@ $("#pickDir").onclick=async()=>{
 $("#toDir").onclick=async()=>{ if(!dirH || !(await dirPerm(true))){ toast("フォルダの権限がありません"); return; }
   const all=(await dbAll()).filter(p=>!p.exported); let n=0;
   for(const p of all){ if(await writeToDir(p)){ p.exported=true; await dbPut(p); n++; } }
-  toast(`${n}枚をフォルダへ保存しました`); refresh(); };
+  toast(`${n}枚をフォルダへ保存しました`); gaTrack("kokuban_export",{fmt:"dir",n}); refresh(); };
 hdb("readonly",s=>s.get("root")).then(h=>{ if(h){ dirH=h; log("保存先のフォルダ:", h.name); } syncDir(); }).catch(()=>syncDir());
 
 /* ---------- 写真一覧（フォルダをたどる。フォルダが無いときはアプリの中の写真を日付ごとに） ---------- */
@@ -753,8 +824,9 @@ function crumb(names){ const c=$("#crumb"); c.innerHTML="";
 function fold(name,sub,go){ const b=document.createElement("button"); b.className="fold"; b.innerHTML=`<b></b><span></span>`; b.querySelector("b").textContent=name; b.querySelector("span").textContent=sub; b.onclick=go; return b; }
 function thumbImg(blob,name){ const u=URL.createObjectURL(blob); purls.push(u); const im=new Image(); im.loading="lazy"; im.src=u; im.alt=name;
   im.onclick=()=>{ $("#pbig img").src=u; $("#pbig span").textContent=name; $("#pbig").classList.add("on"); }; return im; }
+let showGen=0;
 async function showPhotos(){
-  freeUrls(); const g=$("#pgrid"); g.innerHTML="";
+  showGen++; freeUrls(); const g=$("#pgrid"); g.innerHTML="";
   if(dirH){
     let st="prompt"; try{ st=await dirH.queryPermission({mode:"read"}); }catch(e){}
     if(st!=="granted"){ crumb([]); const b=fold("フォルダを開く","見るには許可が要ります",async()=>{ try{ await dirH.requestPermission({mode:"readwrite"}); }catch(e){} showPhotos(); }); g.append(b); return; }
@@ -763,7 +835,7 @@ async function showPhotos(){
     for await (const e of h.values()){ if(e.kind==="directory") dirs.push(e); else if(/\.jpe?g$/i.test(e.name)) files.push(e); }
     dirs.sort((a,b)=>b.name.localeCompare(a.name)).forEach(d=>g.append(fold(d.name,"フォルダ",()=>{ pathStack.push(d); showPhotos(); })));
     files.sort((a,b)=>b.name.localeCompare(a.name));
-    for(const f of files){ try{ g.append(thumbImg(await f.getFile(), f.name)); }catch(e){} }
+    pageThumbs(g, files, async f=>thumbImg(await f.getFile(), f.name));
     if(!dirs.length && !files.length) g.innerHTML='<div style="opacity:.8;font-size:13px">まだ写真がありません。</div>';
     return;
   }
@@ -772,8 +844,16 @@ async function showPhotos(){
   if(!pathStack.length){ crumb([]); const by=new Map(); all.forEach(p=>{ const k=ymd(p.time); by.set(k,(by.get(k)||0)+1); });
     if(!by.size){ g.innerHTML='<div style="opacity:.8;font-size:13px">まだ写真がありません。</div>'; return; }
     by.forEach((n,k)=>g.append(fold(k,`${n}枚`,()=>{ pathStack=[k]; showPhotos(); }))); return; }
-  crumb(pathStack); all.filter(p=>ymd(p.time)===pathStack[0]).forEach(p=>g.append(thumbImg(p.blob,p.name)));
+  crumb(pathStack); pageThumbs(g, all.filter(p=>ymd(p.time)===pathStack[0]), async p=>thumbImg(p.blob,p.name));
 }
+// 写真が多いときに全部を一度に読まない：新しい順に60枚ずつ、「さらに表示」で続き
+const PAGE=60;
+async function pageThumbs(g, list, mk, from=0){
+  const gen=showGen;
+  for(const it of list.slice(from, from+PAGE)){ try{ const im=await mk(it); if(gen!==showGen) return; g.append(im); }catch(e){} }
+  if(gen!==showGen || list.length<=from+PAGE) return;
+  const b=document.createElement("button"); b.className="btn more"; b.textContent=`さらに表示（残り ${list.length-from-PAGE}枚）`;
+  b.onclick=()=>{ b.remove(); pageThumbs(g, list, mk, from+PAGE); }; g.append(b); }
 
 /* ---------- 書き出し ---------- */
 const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
@@ -788,23 +868,39 @@ async function zipStore(files){ // 圧縮しない zip（STORE）
   const csize=cent.reduce((a,b)=>a+b.byteLength,0), e=new DataView(new ArrayBuffer(22));
   e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csize,true); e.setUint32(16,off,true);
   return new Blob([...parts,...cent,e.buffer],{type:"application/zip"}); }
+// zip は「書き出し済み」にしない：ダウンロードが届いたかをページから確かめられないため、zipped の印だけ付ける。
+// 新しい写真が無いときは、前に zip した（フォルダ未保存の）写真をもう一度 zip する＝ダウンロードに失敗したときのやり直し
 $("#zip").onclick=async()=>{
-  const all=(await dbAll()).filter(p=>!p.exported).sort((a,b)=>a.time-b.time); if(!all.length){ log("未書き出しの写真はありません"); toast("未書き出しの写真はありません"); return; }
-  const z=await zipStore(all), a=document.createElement("a"); a.href=URL.createObjectURL(z); a.download=`kokuban_${all[0].name.slice(0,15)}_${all.length}.zip`; a.click();
+  const rest=(await dbAll()).filter(p=>!p.exported).sort((a,b)=>a.time-b.time);
+  let all=rest.filter(p=>!p.zipped);
+  if(!all.length && rest.length){ all=rest; toast(`前に zip した ${all.length}枚をもう一度 zip にします`, 4000); }
+  if(!all.length){ log("未書き出しの写真はありません"); toast("未書き出しの写真はありません"); return; }
+  let z; try{ z=await zipStore(all); }catch(e){ log("zip を作れません", e?.name, e?.message); toast("zip を作れませんでした（写真はアプリの中に残っています）", 5000); return; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(z); a.download=`kokuban_${all[0].name.slice(0,15)}_${all.length}.zip`; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-  for(const p of all){ p.exported=true; await dbPut(p); }
-  log(`zip ${all.length}枚 ${Math.round(z.size/1048576*10)/10}MB を保存`); refresh();
+  try{ for(const p of all){ if(!p.zipped){ p.zipped=true; await dbPut(p); } } }catch(e){ log("zip済みの印を付けられません", e.name); }
+  log(`zip ${all.length}枚 ${Math.round(z.size/1048576*10)/10}MB を保存`); gaTrack("kokuban_export",{fmt:"zip",n:all.length}); refresh();
 };
 $("#share").onclick=async()=>{
   const all=(await dbAll()).sort((a,b)=>a.time-b.time).slice(-5), files=all.map(p=>new File([p.blob],p.name,{type:"image/jpeg"}));
   if(!navigator.canShare?.({files})){ log("この端末は写真の共有に対応していません"); toast("この端末は写真の共有に対応していません"); return; }
-  try{ await navigator.share({files}); log(`共有 ${files.length}枚`); }catch(e){ log("共有をやめました:", e.name); }
+  try{ await navigator.share({files}); log(`共有 ${files.length}枚`); gaTrack("kokuban_export",{fmt:"share",n:files.length}); }catch(e){ log("共有をやめました:", e.name); }
 };
 let delArm=0;
+// 消せるのは フォルダへ書けた写真（exported）と zip に入れた写真（zipped）。zip は届いたか分からないので、枚数を見せて確かめてから
+let delT=0, delPlan=null;
+const delTargets=async()=>{ const all=await dbAll(); return { dir:all.filter(p=>p.exported), zip:all.filter(p=>!p.exported&&p.zipped) }; };
 $("#del").onclick=async()=>{
-  if(Date.now()-delArm>4000){ delArm=Date.now(); $("#del").textContent="もう一度押すと消します"; setTimeout(()=>$("#del").textContent="書き出し済みを消す",4000); return; }
-  const done=(await dbAll()).filter(p=>p.exported); await tx("readwrite",s=>{ done.forEach(p=>s.delete(p.name)); });
-  log(`書き出し済み ${done.length}枚を消しました`); $("#del").textContent="書き出し済みを消す"; refresh();
+  if(Date.now()-delArm>6000 || !delPlan){
+    const t=delPlan=await delTargets(), n=t.dir.length+t.zip.length;
+    if(!n){ toast("消せる写真はありません（フォルダへ保存したか zip に入れた写真だけ消せます）", 4000); return; }
+    delArm=Date.now(); $("#del").textContent=`もう一度押すと${n}枚を消します（フォルダ ${t.dir.length}・zip ${t.zip.length}）`;
+    if(t.zip.length) toast(`zip に入れた ${t.zip.length}枚も消えます。zip を PC などへ移したことを確かめてから、もう一度押してください`, 6000);
+    clearTimeout(delT); delT=setTimeout(()=>$("#del").textContent="書き出し済みを消す",6000); return; }
+  const t=delPlan; delPlan=null; delArm=0; clearTimeout(delT); $("#del").textContent="書き出し済みを消す";
+  const done=[...t.dir,...t.zip]; // 1回目に枚数を見せた写真だけを消す
+  try{ await tx("readwrite",s=>{ done.forEach(p=>s.delete(p.name)); }); }catch(e){ log("消せません", e?.name); toast("消せませんでした"); return; }
+  log(`書き出し済み ${done.length}枚を消しました（フォルダ ${t.dir.length}・zip ${t.zip.length}）`); toast(`${done.length}枚を消しました`); refresh();
 };
 
 /* ---------- 黒板の設定シート ---------- */
@@ -901,9 +997,9 @@ function boardFx(kind){
   navigator.vibrate?.(kind==="new"?[30,60,30]:40);
 }
 $("#bNew").onclick=()=>{ const b={id:Date.now().toString(36),name:autoName(),fields:{...F},layout:B.layout,time:Date.now()};
-  BOARDS.push(b); curId=b.id; saveBoards(); syncBoardName(); boardFx("new"); toast("新しい黒板として保存しました"); };
+  BOARDS.push(b); curId=b.id; saveBoards(); syncBoardName(); boardFx("new"); toast("新しい黒板として保存しました"); gaTrack("kokuban_board",{action:"new"}); };
 $("#bSave").onclick=()=>{ const b=curBoard(); if(!b){ $("#bNew").onclick(); return; }
-  Object.assign(b,{name:autoName(),fields:{...F},layout:B.layout,time:Date.now()}); saveBoards(); syncBoardName(); boardFx("save"); toast("上書き保存しました"); };
+  Object.assign(b,{name:autoName(),fields:{...F},layout:B.layout,time:Date.now()}); saveBoards(); syncBoardName(); boardFx("save"); toast("上書き保存しました"); gaTrack("kokuban_board",{action:"save"}); };
 function loadBoard(b){ for(const k of FIELD_KEYS) F[k]=b.fields[k]||""; F.zumen=b.fields.zumen||""; B.layout=b.layout||"std"; curId=b.id;
   clampBoard(); saveFields(); saveBoard(); saveBoards(); syncLook(); paint(); paintEditor(); syncBoardName(); }
 function openList(){
@@ -913,10 +1009,10 @@ function openList(){
   $("#listM").classList.add("on");
   el.querySelectorAll(".bitem").forEach(it=>{ const b=BOARDS.find(x=>x.id===it.dataset.id);
     sample(it.querySelector("canvas"),{...B,layout:b.layout},fields(b.fields));
-    it.onclick=e=>{ if(e.target.classList.contains("del")) return; loadBoard(b); $("#listM").classList.remove("on"); toast("呼び出しました"); };
+    it.onclick=e=>{ if(e.target.classList.contains("del")) return; loadBoard(b); $("#listM").classList.remove("on"); toast("呼び出しました"); gaTrack("kokuban_board",{action:"load"}); };
     const del=it.querySelector(".del"); let arm=0;
     del.onclick=()=>{ if(Date.now()-arm>3000){ arm=Date.now(); del.textContent="もう一度で削除"; return; }
-      BOARDS=BOARDS.filter(x=>x.id!==b.id); if(curId===b.id) curId=""; saveBoards(); syncBoardName(); openList(); zGc(); };
+      BOARDS=BOARDS.filter(x=>x.id!==b.id); if(curId===b.id) curId=""; saveBoards(); syncBoardName(); openList(); zGc(); gaTrack("kokuban_board",{action:"del"}); };
   });
 }
 $("#bList").onclick=openList; $("#listClose").onclick=()=>$("#listM").classList.remove("on");
@@ -924,7 +1020,7 @@ $("#bList").onclick=openList; $("#listClose").onclick=()=>$("#listM").classList.
 /* ---------- 備考に貼る図面（画像だけ。端末の中に置き、外へは送らない） ---------- */
 const zdbP=new Promise((ok,ng)=>{ const r=indexedDB.open("kb-zumen",1); r.onupgradeneeded=()=>r.result.createObjectStore("zumen",{keyPath:"id"}); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); });
 const ztx=async(mode,fn)=>{ const db=await zdbP; return new Promise((ok,ng)=>{ const t=db.transaction("zumen",mode), st=t.objectStore("zumen"); let out; const r=fn(st); if(r) r.onsuccess=()=>{ out=r.result; };
-  t.oncomplete=()=>ok(out); t.onerror=()=>ng(t.error); t.onabort=()=>ng(t.error); }); };
+  t.oncomplete=()=>ok(out); t.onerror=ev=>ng(txErr(t,ev)); t.onabort=()=>ng(abortErr(t)); }); };
 async function zLoad(id){ if(!id||ZIMG.has(id)) return;
   try{ const rec=await ztx("readonly",s=>s.get(id)); if(!rec){ log("図面が見つかりません", id); return; }
     ZIMG.set(id, await createImageBitmap(rec.blob)); ZNAME.set(id, rec.name||""); }catch(e){ log("図面を読めません", e.name); } }
@@ -959,7 +1055,7 @@ window.__kb.ZIMG=ZIMG; window.__kb.zoom=()=>({z:ZOOM,max:maxZoom(),srcW});
 function openSetup(){ $("#s_name").value=P.name; $("#s_start").value=P.start; $("#s_end").value=P.end; $("#s_company").value=P.company; $("#setupM").classList.add("on"); }
 $("#s_save").onclick=()=>{ P.name=$("#s_name").value.trim(); P.start=$("#s_start").value; P.end=$("#s_end").value; P.company=$("#s_company").value.trim();
   if(P.start && P.end && P.start>P.end){ toast("工期の始めと終わりが逆です"); return; }
-  saveProject(); $("#setupM").classList.remove("on"); paint(); paintEditor(); toast("初期設定を保存しました"); };
+  saveProject(); $("#setupM").classList.remove("on"); paint(); paintEditor(); toast("初期設定を保存しました"); gaTrack("kokuban_setup"); };
 $("#s_later").onclick=()=>{ localStorage.kb_setup_later="1"; $("#setupM").classList.remove("on"); };
 $("#openSetup").onclick=()=>{ closeSheet(); openSetup(); };
 function checkPeriod(d){ const z=n=>String(n).padStart(2,"0"), day=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
@@ -1013,11 +1109,11 @@ $("#pnMic").onclick=async()=>{
   if(local){ rec=new SR(); rec.processLocally=true;
     if(rec.processLocally!==true){ rec=null; srState="none"; syncMic(); note.textContent="端末内の認識が使えないため止めました。"; return; } } // 念のため
   else rec=new NSR(); // ネットの認識（同意済み）
-  rec.lang="ja-JP"; rec.interimResults=false; rec.continuous=false; log("音声入力の方式:", local?"端末の中":"ネット");
+  rec.lang="ja-JP"; rec.interimResults=false; rec.continuous=false; log("音声入力の方式:", local?"端末の中":"ネット"); gaTrack("kokuban_voice",{voice:local?"local":"net"});
   const t=$("#pnText"), a=t.selectionStart??t.value.length, b=t.selectionEnd??t.value.length;
   rec.onresult=e=>{ const said=Array.from(e.results).map(r=>r[0].transcript).join(""); t.value=t.value.slice(0,a)+said+t.value.slice(b);
     t.dispatchEvent(new Event("input")); t.setSelectionRange(a+said.length,a+said.length); };
-  rec.onerror=e=>{ log("音声入力のエラー", e.error); note.textContent= e.error==="no-speech" ? "声が聞き取れませんでした。" : e.error==="network" ? "ネットにつながらないため止めました。" : e.error==="not-allowed" ? "マイクの使用が許可されていません。" : "音声入力を止めました（"+e.error+"）"; };
+  rec.onerror=e=>{ log("音声入力のエラー", e.error); if(e.error!=="no-speech" && e.error!=="aborted") gaTrack("kokuban_err",{kind:"voice"}); note.textContent= e.error==="no-speech" ? "声が聞き取れませんでした。" : e.error==="network" ? "ネットにつながらないため止めました。" : e.error==="not-allowed" ? "マイクの使用が許可されていません。" : "音声入力を止めました（"+e.error+"）"; };
   const me=rec; rec.onend=()=>{ if(rec===me){ rec=null; chime(false); } $("#pnMic").classList.remove("on"); };
   // 開始音を鳴らし終えてから聞き取りを始める（効果音を拾わないため）
   chime(true); $("#pnMic").classList.add("on"); note.textContent="ピッの後に話してください（もう一度押すと止めます）";
@@ -1064,6 +1160,7 @@ setInterval(()=>{ if(!drag) paint(); },30000); // 日付が変わったときの
 log(`UA ${navigator.userAgent}`);
 log(`安全な接続=${isSecureContext}`);
 syncLook(); syncPortrait(); fitStage(); startCam(); wake(); refresh(); checkMic(); zLoadAll();
+setTimeout(()=>gaTrack("kokuban_open",{standalone:matchMedia("(display-mode: standalone)").matches?"1":"0", has_dir:dirH?"1":"0", sr:srState==="available"?"local":netOn()?"net":"none"}),2000);
 if(!P.name && !P.company && !localStorage.kb_setup_later) openSetup(); // 初めて開いたとき
 if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").then(()=>log("オフラインの準備：登録済み")).catch(e=>log("オフラインの準備に失敗:", e.message));
 </script>
