@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--c60);color:var(-
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 
-/* ---------- 撮影画面（横向きだけ） ---------- */
+/* ---------- 撮影画面（横でも縦でも。写真はいつも横長 4:3） ---------- */
 #app{position:fixed;inset:0;display:flex}
 #view{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-width:0}
 #stage{position:relative;background:#000;touch-action:none;overflow:hidden;border-radius:6px}
@@ -42,6 +42,12 @@ button{cursor:pointer}
 #pgrid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;border:1px solid var(--c30b);background:#000}
 #pbig{position:fixed;inset:0;z-index:70;background:#000;display:none;align-items:center;justify-content:center}
 #pbig.on{display:flex} #pbig img{max-width:100%;max-height:100%} #pbig span{position:absolute;left:10px;top:10px;font-size:12px;background:var(--c60a);padding:3px 8px;border-radius:6px}
+#pbig button{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--c60);min-width:120px}
+/* 撮った直後の帯（どこに保存したか・すぐ削除）。次を撮るか20秒で替わる */
+#abar{position:absolute;right:10px;top:42px;z-index:4;display:none;align-items:center;gap:6px;max-width:calc(100% - 20px);background:var(--c60);border:1px solid var(--c30b);border-radius:12px;padding:6px 6px 6px 10px;font-size:12px;line-height:1.35}
+#abar.on{display:flex} #abar span{min-width:0} #abar .btn{padding:10px 12px;font-size:14px;white-space:nowrap;flex:none}
+.btn.arm{background:var(--c10);border-color:var(--c10);color:var(--c60)}
+#pgrid h4{grid-column:1/-1;margin:4px 0 0;font-size:12px;opacity:.8;font-weight:600}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6;margin:8px 0}
 .chk input{margin-top:4px;width:20px;height:20px;flex:none}
 #ov{position:absolute;inset:0;width:100%;height:100%}
@@ -56,6 +62,7 @@ button{cursor:pointer}
 .rb{width:50px;height:50px;border-radius:50%;border:1px solid var(--c30b);background:var(--c30a);display:grid;place-items:center;padding:0}
 .rb svg{width:24px;height:24px;stroke:var(--c30);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .rb:active{transform:scale(.92)}
+#shot,.rb,#thumb{flex:none}
 .rgroup{display:flex;flex-direction:column;gap:12px;align-items:center}
 .rb small{display:none}
 #shot{width:82px;height:82px;border-radius:50%;border:4px solid var(--c30);background:transparent;padding:5px;position:relative;transition:transform .08s}
@@ -69,6 +76,30 @@ button{cursor:pointer}
 #thumb.pop{animation:pop .35s ease-out}
 @keyframes pop{40%{transform:scale(1.18)}}
 
+/* 撮れたことが音なしでも分かるように（2026-12-24 現場の声）：
+   押した瞬間＝上下からシャッター幕が閉じて開く。保存できたら＝黄色の円とチェックが描かれ「今日 N枚目」、枠が黄色に光り、シャッターから輪が広がる。
+   失敗したら枠が赤く光る（赤は失敗の時だけ）。どれも pointer-events:none＝続けて押すのを邪魔しない */
+#shutter{position:absolute;inset:0;pointer-events:none;z-index:3}
+#shutter::before,#shutter::after{content:"";position:absolute;left:0;right:0;height:50.5%;background:#0b1214;transform:scaleY(0)}
+#shutter::before{top:0;transform-origin:top;border-bottom:2px solid var(--c10)} #shutter::after{bottom:0;transform-origin:bottom;border-top:2px solid var(--c10)}
+#shutter.on::before,#shutter.on::after{animation:blade .3s cubic-bezier(.6,0,.4,1)}
+@keyframes blade{0%{transform:scaleY(0)}40%,55%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+#done{position:fixed;z-index:25;pointer-events:none;width:220px;height:210px;margin:-105px 0 0 -110px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;opacity:0;color:var(--c10)}
+#done svg{width:132px;height:132px;flex:none;fill:none;stroke:var(--c10);stroke-width:8;stroke-linecap:round;stroke-linejoin:round;
+  border-radius:50%;background:radial-gradient(circle,rgba(11,18,20,.82) 60%,rgba(11,18,20,0) 71%);filter:drop-shadow(0 0 10px rgba(242,178,51,.55))}
+#done circle{stroke-dasharray:315;stroke-dashoffset:315;transform:rotate(-90deg);transform-origin:60px 60px} #done path{stroke-dasharray:80;stroke-dashoffset:80}
+#done b{display:flex;align-items:baseline;gap:10px;background:rgba(11,18,20,.85);border:2px solid var(--c10);border-radius:99px;padding:5px 16px;font-size:20px;letter-spacing:.2em;white-space:nowrap}
+#done span{font-size:14px;letter-spacing:0;color:var(--c30);font-weight:700}
+#done.on{animation:done 1.25s ease-out forwards} #done.on circle{animation:draw .35s ease-out forwards} #done.on path{animation:draw .25s .28s ease-out forwards}
+@keyframes done{0%{opacity:0;transform:scale(.55)}14%{opacity:1;transform:scale(1.08)}24%{transform:scale(1)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.12)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+#stage.ok{animation:okglow .9s ease-out} #stage.ng{animation:ngglow 1.2s ease-out}
+@keyframes okglow{0%{box-shadow:0 0 0 0 var(--c10)}20%{box-shadow:0 0 0 5px var(--c10),0 0 34px 6px var(--c10)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes ngglow{0%,60%{box-shadow:0 0 0 6px #E5484D,0 0 30px 6px #E5484D}100%{box-shadow:0 0 0 0 transparent}}
+#shot.ok::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:4px solid var(--c10);animation:ripple .7s ease-out forwards;pointer-events:none}
+@keyframes ripple{0%{transform:scale(1);opacity:1}100%{transform:scale(1.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){#done.on{animation-duration:.8s} #shutter.on::before,#shutter.on::after{animation-duration:.15s}}
+
 /* 撮影モーション：撮った絵が傾きながら小さくなってサムネへ飛び、消える */
 .fly{position:fixed;z-index:20;pointer-events:none;border:5px solid var(--c30);border-radius:4px;box-shadow:0 12px 40px rgba(0,0,0,.55);
   transform-origin:center;animation:fly .8s cubic-bezier(.35,.6,.25,1) forwards}
@@ -78,19 +109,29 @@ button{cursor:pointer}
   100%{transform:translate(var(--tx),var(--ty)) scale(.16) rotate(-18deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.fly{animation-duration:.35s}}
 
+#nbadge[hidden]{display:none}
+#rotWarn{display:none;position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:35;width:min(92vw,460px);background:var(--c60);border:2px solid var(--c10);
+  border-radius:14px;padding:12px 14px;flex-direction:column;gap:6px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#rotWarn.on{display:flex} #rotWarn b{color:var(--c10);font-size:15px} #rotWarn .btns{display:flex;gap:8px;justify-content:flex-end}
 #toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,30px);opacity:0;z-index:30;background:var(--c60);border:1px solid var(--c30b);
   border-radius:99px;padding:8px 16px;font-size:14px;transition:.25s;pointer-events:none;max-width:80vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+@media (orientation:portrait){#toast{bottom:calc(var(--rail) + 14px + env(safe-area-inset-bottom))}}
 
-/* ---------- 縦のときの幕 ---------- */
-#turn{display:none;position:fixed;inset:0;z-index:40;background:var(--c60);flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
-#turn svg{width:84px;height:84px;stroke:var(--c30);fill:none;stroke-width:1.6;animation:tilt 2.2s ease-in-out infinite}
-@keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-@media (orientation:portrait){#turn{display:flex}}
+/* ---------- 縦に持ったとき：上に横長 4:3 のプレビュー、下にレールを横に並べる（2026-12-24 現場の声で横だけをやめた） ---------- */
+@media (orientation:portrait){
+  #app{flex-direction:column}
+  #rail{width:auto;height:calc(var(--rail) + env(safe-area-inset-bottom));flex-direction:row;padding:0 16px env(safe-area-inset-bottom);border-left:0;border-top:1px solid var(--c30a)}
+  .rgroup{flex-direction:row;gap:10px}
+  #rail{padding-left:10px;padding-right:10px} #rail .rb{width:46px;height:46px}
+}
+
+/* 横に持った背の低い画面：ボタンを小さくして、シャッターがつぶれないように */
+@media (orientation:landscape) and (max-height:420px){ #rail{padding-top:8px;padding-bottom:8px} #rail .rb{width:42px;height:42px} #rail #shot{width:68px;height:68px} #rail #thumb{width:46px;height:46px} .rgroup{gap:7px} }
 
 /* ---------- 黒板に書く画面（縦）：黒板を大きく。欄をタップすると下に入力パネル。入力中は黒板とパネルだけ ---------- */
 #editor{display:none;position:fixed;left:0;top:0;width:100%;height:100%;z-index:45;background:var(--c60);flex-direction:column}
-body.editing #editor{display:flex} body.editing #turn{display:none!important}
+body.editing #editor{display:flex}
 .ed-head{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));flex-wrap:wrap}
 .ed-head .btn{padding:8px 12px}
 .ed-name{flex:1;min-width:0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
@@ -129,6 +170,11 @@ body.field .ed-head, body.field .ed-hint, body.field .chips{display:none} body.f
 #panel .btns{margin:8px 0 0}
 #pnZ{display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 body.zsel #pnZ{display:flex}
+#pnFs{display:none;gap:6px;align-items:center;margin-top:8px;font-size:13px}
+body.zsel #pnFs{display:flex}
+#pnFs span{opacity:.8;margin-right:2px}
+#pnFs button{flex:1;padding:8px 0;border-radius:10px;border:1px solid var(--c30b);background:var(--c30a);font-weight:700}
+#pnFs button.on{background:var(--c10);color:var(--c60);border-color:var(--c10)}
 #pnZ .btn{padding:8px 12px} #pnZ .zname{font-size:12px;opacity:.8;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #zFile{display:none}
 
@@ -196,7 +242,8 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 <body>
 <div id="app">
   <div id="view">
-    <div id="stage"><video id="v" playsinline muted></video><canvas id="ov"></canvas><div id="flash"></div>
+    <div id="stage"><video id="v" playsinline muted></video><canvas id="ov"></canvas><div id="flash"></div><div id="shutter"></div>
+      <div id="abar"><span id="abTxt"></span><button class="btn" id="abDir"></button><button class="btn" id="abDel">削除</button><button class="btn" id="abX" aria-label="閉じる">×</button></div>
       <div id="zoomUi"><button id="zOut" aria-label="ズームを戻す">−</button><output id="zOutp">1.0×</output><button id="zIn" aria-label="ズーム">＋</button></div></div>
     <div id="badge"><span id="res">—</span><span>社内記録用・改ざん検知なし・公共工事の提出には使えません</span></div>
   </div>
@@ -204,7 +251,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
     <div class="rgroup">
       <button class="rb" id="edit" title="黒板に書く" aria-label="黒板に書く"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
       <button class="rb" id="openSet" title="黒板の設定" aria-label="黒板の設定"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="1.5"/><path d="M3 9.5h18M9 9.5V18M7 21h10"/></svg></button>
-      <button class="rb" id="fs" title="全画面・横向き" aria-label="全画面・横向き"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="rb" id="fs" title="全画面" aria-label="全画面"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <button id="shot" aria-label="撮影"><i></i></button>
     <div class="rgroup">
@@ -220,7 +267,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
   <div class="mhead" style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1">写真</b><button class="btn" id="photosSet">保存の設定</button><button class="btn main" id="photosClose">閉じる</button></div>
   <div id="crumb"></div><div id="pgrid"></div>
 </div></div>
-<div id="pbig"><img alt=""><span></span></div>
+<div id="pbig"><img alt=""><span></span><button class="btn" id="pbDel">削除</button></div>
 <aside id="sheet" aria-label="黒板の設定">
   <div class="sh-head"><h2>黒板</h2><button class="rb" id="closeSet" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="mini-wrap"><canvas id="mini"></canvas></div>
@@ -240,12 +287,11 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
     <h3>写真の大きさ</h3><div class="seg" id="outSize"></div>
     <h3>画質</h3><div class="seg" id="outQ"></div>
     <h3>保存先のフォルダ</h3>
-    <div class="btns"><button class="btn" id="pickDir">フォルダを選ぶ</button><button class="btn" id="toDir">未書き出しをフォルダへ</button></div>
-    <div class="note" id="dirNote">フォルダを選ぶと、撮った写真を「選んだフォルダ／工事名／撮影日」に直接保存します（ダウンロードしません）。内部ストレージの直下や Download の直下は選べないため、Pictures や DCIM の中に「工事写真」などのフォルダを新しく作って選んでください。</div>
+    <div class="btns"><button class="btn" id="pickDir">フォルダを選ぶ</button><button class="btn" id="toDir">アプリの中の写真をフォルダへ移す</button></div>
+    <div class="note" id="dirNote">フォルダを選ぶと、撮った写真を1枚ずつ、端末本体の「選んだフォルダ／工事名／撮影日」に保存します（zip もダウンロードも要りません）。本体に書けたことを確かめたら、アプリの中の写しは自動で消します。写真をネットへ送ることはありません（端末側で Google フォトなどのバックアップを入れているフォルダは、そのアプリがネットへ上げることがあります）。内部ストレージの直下や Download の直下は選べないため、Pictures や DCIM の中に「工事写真」などのフォルダを新しく作って選んでください。</div>
     <div id="count">保存 0枚</div>
     <div id="thumbs"></div>
-    <div class="btns"><button class="btn main" id="zip">未書き出しを zip で保存</button></div>
-    <div class="btns"><button class="btn" id="share">最新5枚を共有</button><button class="btn" id="del">書き出し済みを消す</button></div>
+    <div class="btns"><button class="btn" id="zip">予備：zip で保存</button><button class="btn" id="share">最新5枚を共有</button><button class="btn" id="del">書き出し済みの写しを消す</button></div>
     <div class="btns"><button class="btn" id="openSetup">初期設定（工事名・工期・会社名）</button></div>
     <label class="fld"><span>カメラ</span><select id="cam"></select></label>
     <h3>音声入力</h3>
@@ -269,6 +315,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
     <div class="pn-head"><b id="pnLabel"></b>
       <button class="rb" id="pnMic" aria-label="音声で入力"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div>
     <textarea id="pnText" rows="1" enterkeyhint="next"></textarea>
+    <div id="pnFs"><span>文字の大きさ</span></div>
     <div id="pnZ"><label class="btn" for="zFile">図面を貼る</label><input type="file" id="zFile" accept="image/*">
       <button class="btn" id="zRot">回す</button><button class="btn" id="zDel">外す</button><span class="zname" id="zName"></span></div>
     <div class="btns"><button class="btn" id="pnPrev">前</button><button class="btn" id="pnNext">次</button><button class="btn main" id="pnOk">確定</button></div>
@@ -292,20 +339,18 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
     <label class="fld"><span>工期（終わり）</span><input id="s_end" type="date"></label>
   </div>
   <label class="fld"><span>会社名</span><input id="s_company" enterkeyhint="done"></label>
+  <div class="fld"><span>写真の保存先（端末本体のフォルダ。1枚ずつ保存します）</span><button class="btn" id="s_dir" style="width:100%">フォルダを選ぶ</button></div>
   <div class="note" id="costNote">公開ページ（jyouyou.info）では、使い方の改善のため、操作の回数（起動・撮影・保存の方式など）を Google アナリティクスで数えます。写真・黒板に入力した文字・工事名・会社名・ファイル名は送りません。</div>
   <div class="btns"><button class="btn" id="s_later">あとで</button><button class="btn main" id="s_save">保存</button></div>
 </div></div>
-<div id="turn">
-  <svg viewBox="0 0 48 48"><rect x="15" y="5" width="18" height="38" rx="3"/><path d="M22 38h4"/></svg>
-  <div style="font-size:18px;font-weight:700">端末を横にしてください</div>
-  <div style="opacity:.75;font-size:13px">このカメラは横向きの撮影だけです</div>
-  <button class="btn main" id="fs2">全画面・横向きで開く</button>
-</div>
 <div id="toast"></div>
+<div id="done" aria-live="polite"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><path d="M37 62l15 15 31-33"/></svg><b>保存<span id="doneN"></span></b></div>
+<div id="rotWarn" role="alert"><b>画面が回っていません</b><span>このままだと写真が横に寝ます。端末の「画面の自動回転」をオンにするか、横に固定してください。</span>
+  <div class="btns"><button class="btn" id="rotClose">閉じる</button><button class="btn main" id="rotLock">横に固定</button></div></div>
 
 <script>
 "use strict";
-const APP="KoujiKokubanProto", APPVER="0.0.9", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
+const APP="KoujiKokubanProto", APPVER="0.0.12", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
 const $=s=>document.querySelector(s);
 const log=(...a)=>{ const s=a.join(" "); $("#log").textContent=s+"\n"+$("#log").textContent; console.log("[kb]",s); };
 let toastT=0; const toast=(s,ms=2200)=>{ const t=$("#toast"); t.textContent=s; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),ms); };
@@ -321,13 +366,15 @@ const saveProject=()=>{ localStorage.kb_project=JSON.stringify(P); };
 // 黒板の中身（作業中の写し）。保存した黒板（kb_boards）から呼び出すとここに入る
 const FIELD_KEYS=["koushu","basho","naiyou","kubun","design","actual","witness"];
 const FIELD_DEF={koushu:"内装工事",basho:"2階 第1会議室",naiyou:"天井ボード張り\n施工状況",kubun:"施工状況写真",design:"",actual:"",witness:""};
-const F={}; { const f0=jget("kb_fields",FIELD_DEF); for(const k of FIELD_KEYS) F[k]=f0[k]??""; F.zumen=f0.zumen||""; }
+const F={}; { const f0=jget("kb_fields",FIELD_DEF); for(const k of FIELD_KEYS) F[k]=f0[k]??""; F.zumen=f0.zumen||""; F.nfs=f0.nfs||"1"; }
+// 備考の文字の倍率（F.nfs。黒板の中身として保存した黒板にも入る。枠に収まるよう自動で縮めるので、大きくしてもはみ出さない）
+const NFS=[["0.7","小"],["1","標準"],["1.35","大"],["1.7","特大"]];
 // 備考に貼る図面：F.zumen は "id:回転" の文字列（例 "z1abc:90"）。画像そのものは IndexedDB「kb-zumen」に置き、localStorage には id だけ
 const ZIMG=new Map(), ZNAME=new Map(); // id → ImageBitmap・元のファイル名
 const zparse=z=>{ const [id,r]=String(z||"").split(":"); return id?{id,rot:(+r||0)%360}:null; };
 const saveFields=()=>{ localStorage.kb_fields=JSON.stringify(F); };
 function fields(src=F){ const o={koujimei:P.name.trim(), company:P.company.trim()};
-  for(const k of FIELD_KEYS) o[k]=String(src[k]||"").replace(/\r\n?/g,"\n").trim(); o.zumen=src.zumen||""; return o; }
+  for(const k of FIELD_KEYS) o[k]=String(src[k]||"").replace(/\r\n?/g,"\n").trim(); o.zumen=src.zumen||""; o.nfs=src.nfs||"1"; return o; }
 
 /* 位置と大きさは写真に対する割合（x・y は左上、w は写真の幅に対する黒板の幅）。高さは種類ごとの縦横比で決まる */
 const B=jget("kb_board",{layout:"std",color:"green",alpha:0.15,font:1,date:"wareki",x:0.05,y:0.6,w:0.36});
@@ -364,7 +411,7 @@ function wrapText(ctx,text,maxW){ const out=[];
   return out; }
 // 入るまで縮める。改行した行を途中で折らずに済むなら、最大の 6 割までは縮めて折らない方を選ぶ
 function fitWrapped(ctx,text,maxW,maxH,maxPx){ let px=maxPx, lines=[], first=null; const paras=String(text).split("\n").length;
-  for(let i=0;i<14;i++){ ctx.font=`${px}px ${FONT_FAMILY}`; lines=wrapText(ctx,text,maxW);
+  for(let i=0;i<60;i++){ ctx.font=`${px}px ${FONT_FAMILY}`; lines=wrapText(ctx,text,maxW);
     if(lines.length*px*1.18<=maxH || px<5){ if(lines.length===paras || px<maxPx*0.6) break; if(!first) first={px,lines}; }
     px*=0.92; }
   if(lines.length>paras && first) return first;
@@ -402,21 +449,21 @@ function renderBoard(ctx,x,y,w,st,f,d,hits){
       ctx.textAlign="left"; hits?.push({k:r.k,x:cx,y:cy,w:cw,h:rh});
       if(r.big){ // 見出しを左上に小さく、中身を大きく折り返す
         ctx.font=`${unit*0.5*fs}px ${FONT_FAMILY}`; ctx.fillText(r.label||LABEL[r.k], cx+m, cy+unit*0.5, cw-2*m);
-        const top=cy+unit, avail=rh-unit*1.1, z=r.k==="naiyou"&&zparse(f.zumen), zb=z&&ZIMG.get(z.id);
+        const top=cy+unit, avail=rh-unit*1.1, z=r.k==="naiyou"&&zparse(f.zumen), zb=z&&ZIMG.get(z.id), nf=r.k==="naiyou"?(+f.nfs||1):1;
         if(zb){ // 図面があるときは、文字を上に小さく、残りに図面
           let ty=top;
-          if(v){ const {px,lines}=fitWrapped(ctx,v,cw-2*m,avail*0.28,unit*0.6*fs); ctx.font=`${px}px ${FONT_FAMILY}`;
+          if(v){ const {px,lines}=fitWrapped(ctx,v,cw-2*m,avail*0.28,unit*0.6*fs*nf); ctx.font=`${px}px ${FONT_FAMILY}`;
             lines.forEach((t,i)=>ctx.fillText(t, cx+m, ty+px*1.18*(i+0.5), cw-2*m)); ty+=lines.length*px*1.18+m*0.6; }
           drawZumen(ctx,zb,z.rot,cx+m,ty,cw-2*m,cy+rh-m-ty,lw,C.fg);
         } else {
-        const {px,lines}=fitWrapped(ctx,v,cw-2*m,avail,unit*0.78*fs);
+        const {px,lines}=fitWrapped(ctx,v,cw-2*m,avail,unit*0.78*fs*nf);
         const t0=top+Math.max(0,(avail-lines.length*px*1.18)/2); // 残りの高さの中ほどに置く
         ctx.font=`${px}px ${FONT_FAMILY}`; lines.forEach((t,i)=>ctx.fillText(t, cx+m, t0+px*1.18*(i+0.5), cw-2*m)); }
       } else {
         ctx.font=`${unit*0.5*fs}px ${FONT_FAMILY}`; ctx.fillText(r.label||LABEL[r.k], cx+m*0.7, cy+rh/2, lwp-m*1.4);
         line(cx+lwp,cy,cx+lwp,cy+rh);
         const vx=cx+lwp+m, vw=cw-lwp-2*m;
-        if(r.wrap){ const {px,lines}=fitWrapped(ctx,v,vw,rh*0.92,unit*0.62*fs); ctx.font=`${px}px ${FONT_FAMILY}`;
+        if(r.wrap){ const {px,lines}=fitWrapped(ctx,v,vw,rh*0.92,unit*0.62*fs*(r.k==="naiyou"?(+f.nfs||1):1)); ctx.font=`${px}px ${FONT_FAMILY}`;
           const t0=cy+rh/2-lines.length*px*1.18/2; lines.forEach((t,i)=>ctx.fillText(t, vx, t0+px*1.18*(i+0.5), vw)); }
         else { ctx.font=`${Math.min(rh*0.62,unit*0.56*fs)}px ${FONT_FAMILY}`; ctx.fillText(v, vx, cy+rh/2, vw); }
       }
@@ -449,7 +496,8 @@ const GA_MEASUREMENT_ID="G-27BSK97L9C", ANALYTICS_HOST="jyouyou.info", GA_PAGE_T
 const B01=["1","0"];
 const TRACK_ENUMS={ how:["live","after"], size:["1280","1600","2048","orig"], q:["std","high"], layout:["std","simple","dim","tall"],
   zumen:B01, to_dir:B01, ok:B01, standalone:B01, has_dir:B01, fmt:["zip","share","dir"], action:["new","save","load","del"],
-  sr:["local","net","none"], voice:["local","net"], kind:["camera","compose","dir","voice","save"] };
+  sr:["local","net","none"], voice:["local","net"], kind:["camera","compose","dir","voice","save"],
+  cam:["NotAllowedError","NotReadableError","OverconstrainedError","NotFoundError","AbortError","SecurityError","TypeError","other"] };
 const TRACK_INTS={ zoom:[1,4], n:[0,9999] };
 const analyticsAllowed=host=>host===ANALYTICS_HOST;
 const kokubanEventOk=name=>typeof name==="string" && /^kokuban_[a-z0-9_]+$/.test(name) && !/(^|_)click($|_)/.test(name.slice(8));
@@ -478,22 +526,36 @@ async function listCams(){
   $("#cam").innerHTML=devs.map((d,i)=>`<option value="${d.deviceId}">${(d.label||("カメラ"+(i+1))).replace(/[<&]/g,"")}</option>`).join("");
   if (localStorage.kb_cam && devs.some(d=>d.deviceId===localStorage.kb_cam)) $("#cam").value=localStorage.kb_cam;
 }
-async function startCam(){
+// カメラを開けなかった原因（エラーの名前だけ。計測にも名前だけ送る）。同じ原因は1回の起動につき1回だけ数える（再試行のたびに数えない）
+const CAM_ERRS=["NotAllowedError","NotReadableError","OverconstrainedError","NotFoundError","AbortError","SecurityError","TypeError"];
+const camErrSent=new Set(); let camDenied=false;
+async function startCam(retry=0){
   if (stream) stream.getTracks().forEach(t=>t.stop());
   const id=localStorage.kb_cam;
   const video = id ? {deviceId:{exact:id}} : {facingMode:{ideal:"environment"}};
   Object.assign(video,{width:{ideal:1920},height:{ideal:1440},aspectRatio:{ideal:4/3}});
-  try{ stream=await navigator.mediaDevices.getUserMedia({video, audio:false}); }
-  catch(e){ log("カメラを開けません:", e.name, e.message); toast("カメラを開けません"); gaTrack("kokuban_err",{kind:"camera"}); return; }
+  try{ stream=await navigator.mediaDevices.getUserMedia({video, audio:false}); camDenied=false; }
+  catch(e){
+    log("カメラを開けません:", e.name, e.message, retry?`（再試行 ${retry}）`:"");
+    // 選んであったカメラが見つからない（端末の ID が変わった等）→ 選択を消して、外側のカメラで開き直す
+    if(id && (e.name==="OverconstrainedError"||e.name==="NotFoundError") && retry<2){ localStorage.removeItem("kb_cam"); return startCam(retry+1); }
+    // ほかのアプリがカメラを使っている・戻った直後でまだ放されていない → 少し待って1回だけ開き直す
+    if((e.name==="NotReadableError"||e.name==="AbortError") && retry<1){ await new Promise(r=>setTimeout(r,900)); return startCam(retry+1); }
+    camDenied= e.name==="NotAllowedError";
+    toast(camDenied?"カメラの使用が許可されていません（アドレスバーの鍵のマークから許可してください）":"カメラを開けません（ほかのアプリがカメラを使っていないか確かめてください）", 5000);
+    const nm=CAM_ERRS.includes(e.name)?e.name:"other";
+    if(!camErrSent.has(nm)){ camErrSent.add(nm); gaTrack("kokuban_err",{kind:"camera", cam:nm}); }
+    return; }
   track=stream.getVideoTracks()[0];
   $("#v").srcObject=stream; await $("#v").play().catch(()=>{});
   const s=track.getSettings();
   log(`プレビュー ${s.width}x${s.height} (${(s.width/s.height).toFixed(3)})`);
   imgCap = ("ImageCapture" in window) ? new ImageCapture(track) : null;
   syncRes();
-  srcW=Math.min(s.width||0,(s.height||0)*ASPECT);
+  const lw=(a,b)=>Math.min(Math.max(a||0,b||0), Math.min(a||0,b||0)*ASPECT); // 横長 4:3 にしたときの幅（向きに依らない）
+  srcW=lw(s.width,s.height);
   if (imgCap){ try{ const c=await imgCap.getPhotoCapabilities(); log(`takePhoto 最大 ${c.imageWidth?.max}x${c.imageHeight?.max}`);
-    if(c.imageWidth?.max){ srcW=Math.min(c.imageWidth.max,c.imageHeight.max*ASPECT);
+    if(c.imageWidth?.max){ srcW=lw(c.imageWidth.max,c.imageHeight.max);
       const w=Math.round(srcW), h=Math.round(w/ASPECT); photo43= h>=(c.imageHeight.min||0) && w>=(c.imageWidth.min||0) ? {imageWidth:w,imageHeight:h} : null; }
     }catch(e){ log("getPhotoCapabilities 失敗", e.message); } }
   else log("ImageCapture なし → プレビューの1コマで撮る");
@@ -502,14 +564,16 @@ async function startCam(){
 /* 4:3 に中央で切り抜き、さらにズームの分だけ中央を切り抜く（プレビュー・写真で同じ計算） */
 function cropRect(w,h,z=ZOOM){ let sw=w, sh=h; if(sw/sh>ASPECT) sw=sh*ASPECT; else sh=sw/ASPECT; sw/=z; sh/=z;
   return {sx:(w-sw)/2, sy:(h-sh)/2, sw, sh}; }
-const maxZoom=()=>{ const ow=OUT.size||0; return Math.max(1, Math.min(4, ow&&srcW ? srcW/ow : 4)); };
+// 縦に持つと、横長に切り抜く幅は写真の短辺（横持ちの幅の 3/4）になる
+const srcWNow=()=>isPortrait()? srcW*0.75 : srcW;
+const maxZoom=()=>{ const ow=OUT.size||0, sw=srcWNow(); return Math.max(1, Math.min(4, ow&&sw ? sw/ow : 4)); };
 function setZoom(z){ ZOOM=Math.max(1,Math.min(maxZoom(),Math.round(z*10)/10)); $("#v").style.transform=`scale(${ZOOM})`; $("#zOutp").textContent=ZOOM.toFixed(1)+"×"; }
 $("#zIn").onclick=()=>setZoom(ZOOM*1.25); $("#zOut").onclick=()=>setZoom(ZOOM/1.25);
 // 音量ボタン（Android の Chrome でページへ届くかは機種しだい。届いたかは記録に出る）
 let keyLogged=0;
 addEventListener("keydown",e=>{ const up=/^(AudioVolumeUp|VolumeUp)$/.test(e.key), dn=/^(AudioVolumeDown|VolumeDown)$/.test(e.key);
   if(keyLogged<3 && (up||dn)){ keyLogged++; log("音量ボタンが届きました:", e.key); }
-  if(!(up||dn) || document.body.classList.contains("editing") || isPortrait()) return;
+  if(!(up||dn) || document.body.classList.contains("editing")) return;
   e.preventDefault(); setZoom(up?ZOOM*1.15:ZOOM/1.15); });
 // 2本指でつまんでズーム（黒板の移動より優先）
 let pinch=null;
@@ -517,17 +581,31 @@ $("#ov").addEventListener("touchstart",e=>{ if(e.touches.length===2){ const [a,b
 $("#ov").addEventListener("touchmove",e=>{ if(pinch && e.touches.length===2){ const [a,b]=e.touches; setZoom(pinch.z*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pinch.d); } },{passive:true});
 $("#ov").addEventListener("touchend",e=>{ if(e.touches.length<2) pinch=null; });
 $("#cam").onchange=()=>{ localStorage.kb_cam=$("#cam").value; startCam(); };
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && (!track || track.readyState==="ended")) startCam(); if(document.visibilityState==="visible") wake(); });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && !camDenied && (!track || track.readyState==="ended")) startCam(); if(document.visibilityState==="visible") wake(); });
 let wl=null; async function wake(){ try{ wl=await navigator.wakeLock?.request("screen"); }catch(e){} }
 
-/* 横向きだけ：全画面にして横に固定（押したときだけ。自動ではしない） */
-async function goLandscape(){
+/* 全画面にする（押したときだけ）。向きは固定しない＝縦でも横でも撮れる */
+async function goFull(){
   try{ if(!document.fullscreenElement) await document.documentElement.requestFullscreen({navigationUI:"hide"}); }catch(e){ log("全画面にできません:", e.name); }
-  try{ await screen.orientation.lock("landscape"); log("横向きに固定"); }catch(e){ log("横向きに固定できません:", e.name); toast("端末を横にしてください"); }
 }
-$("#fs").onclick=goLandscape; $("#fs2").onclick=goLandscape;
-const syncPortrait=()=>{ $("#shot").disabled=isPortrait(); };
-matchMedia("(orientation: portrait)").addEventListener("change",()=>{ syncPortrait(); setTimeout(fitStage,150); });
+$("#fs").onclick=goFull;
+/* 自動回転がオフのまま端末を横に持つと、画面は縦のままで、被写体が 90° 寝た写真になる。
+   重力（devicemotion）で端末の向きを見て、画面の向きと食い違ったら知らせる（止めはしない）。「横に固定」は全画面＋横固定 */
+let tiltBad=false, tiltSince=0;
+async function lockLandscape(){
+  if(!isPortrait()){ try{ screen.orientation.unlock?.(); log("向きの固定を外した"); }catch(e){} $("#rotWarn").classList.remove("on"); return; } // 横に固定したまま縦に持ったとき
+  await goFull(); try{ await screen.orientation.lock("landscape"); log("横向きに固定"); $("#rotWarn").classList.remove("on"); }catch(e){ log("横向きに固定できません:", e.name); toast("端末の設定で画面の自動回転をオンにしてください", 5000); } }
+addEventListener("devicemotion",e=>{ const g=e.accelerationIncludingGravity; if(!g||g.x==null) return;
+  const ax=Math.abs(g.x), ay=Math.abs(g.y); if(Math.max(ax,ay)<6) return; // 平らに置いている・揺れている時は見ない
+  const physLand=ax>ay*1.6, physPort=ay>ax*1.6; if(!physLand&&!physPort) return; // 斜めの間は判断しない
+  const bad= physLand===isPortrait();
+  if(bad!==tiltBad){ tiltBad=bad; tiltSince=performance.now(); }
+  const show= tiltBad && performance.now()-tiltSince>1200 && !document.body.classList.contains("editing");
+  if(show){ $("#rotLock").textContent=isPortrait()?"横に固定":"固定を外す";
+    $("#rotWarn span").textContent=isPortrait()?"このままだと写真が横に寝ます。端末の「画面の自動回転」をオンにするか、横に固定してください。":"画面が横に固定されています。縦で撮るなら固定を外してください（写真はどちらでも横長です）。"; }
+  $("#rotWarn").classList.toggle("on", show); });
+$("#rotLock").onclick=lockLandscape; $("#rotClose").onclick=()=>{ $("#rotWarn").classList.remove("on"); tiltSince=Infinity; };
+matchMedia("(orientation: portrait)").addEventListener("change",()=>{ setTimeout(fitStage,150); setTimeout(()=>setZoom(ZOOM),200); });
 
 /* プレビューを映像の縦横比のまま、左の場所いっぱいに置く */
 function fitStage(){
@@ -600,31 +678,43 @@ function snapshotPrep(){
   const x=c.getContext("2d"); try{ const q=cropRect(v.videoWidth,v.videoHeight); x.drawImage(v,q.sx,q.sy,q.sw,q.sh,0,0,c.width,c.height); }catch(e){}
   try{ drawBoard(x,c.width,c.height,fields(),new Date()); }catch(e){}
   const fl=$("#flash"); fl.classList.remove("on"); void fl.offsetWidth; fl.classList.add("on");
+  const sh=$("#shutter"); sh.classList.remove("on"); void sh.offsetWidth; sh.classList.add("on");
   return { fly(){ const r2=st.getBoundingClientRect(), t=$("#thumb").getBoundingClientRect();
     Object.assign(c.style,{left:r2.left+"px",top:r2.top+"px",width:r2.width+"px",height:r2.height+"px"});
     c.style.setProperty("--tx",(t.left+t.width/2-(r2.left+r2.width/2))+"px");
     c.style.setProperty("--ty",(t.top+t.height/2-(r2.top+r2.height/2))+"px");
     c.className="fly"; document.body.append(c);
     c.addEventListener("animationend",()=>{ c.remove(); const th=$("#thumb"); th.classList.remove("pop"); void th.offsetWidth; th.classList.add("pop"); },{once:true});
-    navigator.vibrate?.(20); } };
+    shotDone(); } };
+}
+// 保存できた合図：今日の通し番号（日ごと。写真を消しても戻らない＝localStorage kb_daycount）
+function dayCount(){ const k=ymd(Date.now()); let o; try{ o=JSON.parse(localStorage.kb_daycount||"{}"); }catch(e){ o={}; }
+  o={d:k, n:(o.d===k?(o.n||0):0)+1}; try{ localStorage.kb_daycount=JSON.stringify(o); }catch(e){ log("枚数を記録できません", e?.name); } return o.n; }
+const replay=(el,cls)=>{ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+$("#done").addEventListener("animationend",e=>{ if(e.target.id==="done") e.target.classList.remove("on"); }); // 終わったら外す（次の撮影で出し直せるように）
+function shotDone(){
+  const r=$("#stage").getBoundingClientRect(), d=$("#done");
+  d.style.left=(r.left+r.width/2)+"px"; d.style.top=(r.top+r.height/2)+"px"; $("#doneN").textContent=`今日 ${dayCount()}枚目`;
+  replay(d,"on"); replay($("#stage"),"ok"); replay($("#shot"),"ok"); navigator.vibrate?.([30,40,60]);
 }
 const SAVE_NG="保存できませんでした（端末の空き容量を確かめてください）。もう一度撮ってください";
-function saveFailed(e, where){ log(`保存に失敗（${where}）:`, e?.name, e?.message); toast(SAVE_NG, 6000); navigator.vibrate?.([60,80,60]); gaTrack("kokuban_err",{kind:"save"}); }
-/* 縦の画像が来たら横に回す（端末を横に固定していても縦で返す機種がある想定。向きは実機で確かめる） */
-function toLandscape(bmp){
-  const v=$("#v"), ang=(screen.orientation?.angle??90);
+const COMPOSE_NG="写真を作れませんでした。もう一度撮ってください";
+function saveFailed(e, where, kind="save"){ log(`保存に失敗（${where}）:`, e?.name, e?.message); toast(kind==="compose"?COMPOSE_NG:SAVE_NG, 6000); replay($("#stage"),"ng"); navigator.vibrate?.([60,80,60]); gaTrack("kokuban_err",{kind}); }
+/* 写真と映像の縦横が食い違うときだけ、映像（＝画面で見えている向き）に合わせて回す。その後 cropRect が中央から横長 4:3 を切り抜く。
+   回す向きは機種で違う想定＝記録に出して実機で確かめる */
+function matchVideo(bmp){
+  const v=$("#v"), ang=(screen.orientation?.angle??0), vLand=v.videoWidth>=v.videoHeight, pLand=bmp.width>=bmp.height;
   log(`向き：画面の角度 ${ang}・映像 ${v.videoWidth}x${v.videoHeight}・写真 ${bmp.width}x${bmp.height}`);
-  if(bmp.width>=bmp.height || v.videoWidth<v.videoHeight) return bmp; // 映像が横で写真だけ縦のときだけ回す
-  const c=new OffscreenCanvas(bmp.height,bmp.width), x=c.getContext("2d");
-  x.translate(c.width/2,c.height/2); x.rotate((ang===270?90:-90)*Math.PI/180); x.drawImage(bmp,-bmp.width/2,-bmp.height/2);
-  log(`縦の画像 ${bmp.width}x${bmp.height} を横に回した（画面の角度 ${ang}）← 実機で向きを確認`);
+  if(!v.videoWidth || vLand===pLand) return bmp;
+  const c=new OffscreenCanvas(bmp.height,bmp.width), x=c.getContext("2d"), deg= vLand ? (ang===270?90:-90) : (ang===180?-90:90);
+  x.translate(c.width/2,c.height/2); x.rotate(deg*Math.PI/180); x.drawImage(bmp,-bmp.width/2,-bmp.height/2);
+  log(`写真 ${bmp.width}x${bmp.height} を ${deg}° 回して映像の向きに合わせた（画面の角度 ${ang}）← 実機で向きを確認`);
   bmp.close?.(); return c;
 }
 $("#shot").onclick=async()=>{
   if(busy) return;
-  if(isPortrait()){ toast("端末を横にしてください"); return; }
   if(!track){ log("カメラが開いていません"); toast("カメラが開いていません"); return; }
-  busy=true; $("#shot").classList.add("busy");
+  busy=true; $("#shot").classList.add("busy"); hideBar(); // 帯はまだ前の写真を指している＝処理中に「削除」を押して前の写真を消さないよう、すぐ閉じる
   try{
     const dirOk=dirPerm(true); // 押した瞬間（ユーザーの操作の内）にフォルダの権限を求める
     const d=new Date(), t0=performance.now(), f=fields(), st={...B}, z=ZOOM; // 押した瞬間の黒板（位置・種類・色・中身）とズームで固める
@@ -637,27 +727,27 @@ $("#shot").onclick=async()=>{
     if (blob) bmp=await createImageBitmap(blob,{imageOrientation:"from-image"});
     else { bmp=await createImageBitmap($("#v")); how="grab"; }
     log(`撮影 ${how} ${bmp.width}x${bmp.height} (${(bmp.width/bmp.height).toFixed(3)}) 遅れ ${Math.round(t1-t0)}ms`);
-    if(await composeSave(toLandscape(bmp), d, f, "live", how, st, z, dirOk)) snap.fly();
+    if(await composeSave(matchVideo(bmp), d, f, "live", how, st, z, dirOk)) try{ snap.fly(); }catch(e){ log("撮れた合図を出せません（保存はできています）", e?.name); }
   } catch(e){ saveFailed(e,"撮影"); }
   finally { busy=false; $("#shot").classList.remove("busy"); }
 };
 $("#pick").onclick=()=>$("#file").click();
 $("#file").onchange=async()=>{
-  const file=$("#file").files[0]; $("#file").value=""; if(!file) return;
+  const file=$("#file").files[0]; $("#file").value=""; if(!file) return; hideBar();
   try{
   const f=fields(), buf=await file.arrayBuffer(), dt=exifDate(buf), now=new Date();
   const age = dt ? Math.round((now-dt)/1000) : null;
   log(`純正カメラ ${file.name} ${Math.round(file.size/1024)}KB 撮影日時 ${dt?dt.toLocaleString():"なし"} 経過 ${age??"?"}秒`);
   if (age===null || age<-60 || age>300) log("⚠ 撮影から5分を超える（またはEXIFなし）写真＝本番では受け付けない予定");
   const bmp=await createImageBitmap(new Blob([buf]),{imageOrientation:"from-image"});
-  if(bmp.height>bmp.width){ bmp.close?.(); log("縦の写真は使わない（横向きの撮影だけ）"); toast("横向きで撮った写真だけ使えます"); return; }
-  if(await composeSave(bmp, dt||now, f, "after", "capture", {...B}, 1, dirPerm(false))) { toast("黒板を合成して保存しました"); navigator.vibrate?.(20); }
+  if(bmp.height>bmp.width) log("縦の写真 → 中央を横長 4:3 に切り抜く");
+  if(await composeSave(bmp, dt||now, f, "after", "capture", {...B}, 1, dirPerm(false))) { toast("黒板を合成して保存しました"); try{ shotDone(); }catch(e){ log("撮れた合図を出せません（保存はできています）", e?.name); } }
   } catch(e){ saveFailed(e,"純正カメラの写真"); }
 };
 
 async function composeSave(bmp, d, f, compose, how, st, z=1, dirOk=Promise.resolve(false)){
   const t0=performance.now();
-  if(bmp.height>bmp.width){ bmp.close?.(); log("縦の写真は保存しない（横向きの撮影だけ）"); toast("横向きで撮ってください"); return false; }
+  // 縦の写真も、下の cropRect で中央から横長 4:3 を切り抜く（写真はいつも横長）
   // 4:3 に中央で切り抜き、ズームの分だけさらに中央を切り抜く（プレビューと同じ計算）→ 決めた大きさに縮める
   const q=cropRect(bmp.width,bmp.height,z), sx=Math.round(q.sx), sy=Math.round(q.sy), sw=Math.round(q.sw), sh=Math.round(q.sh);
   const W=OUT.size ? OUT.size : Math.min(sw, MAXEDGE), H=Math.round(W/ASPECT), qual=(OUT_Q.find(o=>o[0]===OUT.q)||OUT_Q[0])[2];
@@ -669,20 +759,28 @@ async function composeSave(bmp, d, f, compose, how, st, z=1, dirOk=Promise.resol
     drawBoard(x,W,H,f,d,st);
     const raw=new Uint8Array(await (await c.convertToBlob({type:"image/jpeg",quality:qual})).arrayBuffer());
     jpeg=withMeta(raw, d, f, compose);
-  }catch(e){ log("合成に失敗:", e?.name, e?.message); toast("保存に失敗しました"); gaTrack("kokuban_err",{kind:"compose"}); return false; }
+  }catch(e){ saveFailed(e,"合成","compose"); return false; }
   let name=fileName(d), rec;
   try{ // 先にアプリの中へ（フォルダへ書けなくても失わない）。ここで失敗したら必ず知らせる（黙って失わない）
-    const have=new Set((await dbAll()).map(p=>p.name)); for(let i=1; have.has(name); i++) name=fileName(new Date(d.getTime()+i));
+    const have=new Set((await dbAll()).concat(RECENT).map(p=>p.name)); // フォルダへ移した直近の写真の名前も使わない
+    for(let i=1; have.has(name); i++) name=fileName(new Date(d.getTime()+i));
     rec={name, time:d.getTime(), exported:false, project:f.koujimei, blob:new Blob([jpeg],{type:"image/jpeg"})};
     await dbPut(rec);
   }catch(e){ saveFailed(e,"アプリの中"); refresh().catch(()=>{}); return false; }
   log(`保存 ${name} ${W}x${H} ${Math.round(jpeg.length/1024)}KB 合成 ${Math.round(performance.now()-t0)}ms (${compose}/${how})`);
   persistOnce();
-  if(dirH){ if(!(await dirOk)) toast("フォルダには未保存（アプリの中にあります。設定の「未書き出しをフォルダへ」で入れられます）");
-    else if(await writeToDir(rec)){ rec.exported=true; try{ await dbPut(rec); }catch(e){ log("書き出し済みの印を付けられません", e.name); } } else { toast("フォルダに保存できませんでした（アプリの中には残っています）"); gaTrack("kokuban_err",{kind:"dir"}); } }
-  gaTrack("kokuban_shot",{how:compose, size:OUT.size?String(OUT.size):"orig", q:OUT.q, layout:st.layout, zoom:Math.min(4,Math.max(1,Math.round(z))), zumen:zparse(f.zumen)?"1":"0", to_dir:rec.exported?"1":"0", ok:"1"});
-  refresh().catch(e=>log("一覧を更新できません", e.name));
+  // ここから先（フォルダへ1枚ずつ）は待たない＝次をすぐ撮れる。結果は帯に出す
+  const L={name, time:rec.time, blob:rec.blob, dest:null, why:dirH?"wait":""}; RECENT.push(L); if(RECENT.length>5) RECENT.shift(); showBar(L);
+  finishShot(L, dirOk, {how:compose, size:OUT.size?String(OUT.size):"orig", q:OUT.q, layout:st.layout, zoom:Math.min(4,Math.max(1,Math.round(z))), zumen:zparse(f.zumen)?"1":"0"}).catch(e=>log("保存の後の処理に失敗", e?.name, e?.message));
   return true;
+}
+async function finishShot(L, dirOk, ev){
+  let r=null; const root=dirH;
+  if(root){ if(!(await dirOk)) L.why="perm"; else { r=await storeOne(L.name, root).catch(e=>{ log("フォルダへ移せません", e?.name, e?.message); return "ng"; }); L.why= r==="ng"?"ng":""; } }
+  if(r==="ng"){ replay($("#stage"),"ng"); navigator.vibrate?.([60,80,60]); toast("フォルダに保存できませんでした（アプリの中には残っています）", 4000); gaTrack("kokuban_err",{kind:"dir"}); }
+  gaTrack("kokuban_shot",{...ev, to_dir:r==="ok"?"1":"0", ok:"1"});
+  syncBar(); await refresh();
+  if(r==="ok") await flushToDir(false); // 許可が無かった間に溜まった分も、ここで移す
 }
 function fileName(d){ const z=(n,l=2)=>String(n).padStart(l,"0");
   return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}_${z(d.getMilliseconds(),3)}_${devCode}.jpg`; }
@@ -769,16 +867,20 @@ async function tx(mode, fn){ const db=await dbP; return new Promise((ok,ng)=>{ c
   t.oncomplete=()=>ok(r&&r.result); t.onerror=ev=>ng(txErr(t,ev)); t.onabort=()=>ng(abortErr(t));
   let r; try{ r=fn(s); }catch(e){ try{ t.abort(); }catch(_){} ng(e); } }); }
 const dbPut=o=>tx("readwrite",s=>s.put(o));
+const dbGet=n=>tx("readonly",s=>s.get(n)), dbDel=n=>tx("readwrite",s=>s.delete(n));
 const dbAll=()=>tx("readonly",s=>s.getAll());
 let persisted=false;
 async function persistOnce(){ if(persisted) return; persisted=true;
   const ok=await navigator.storage?.persist?.(); const est=await navigator.storage?.estimate?.();
   log(`persist=${ok} 使用 ${Math.round((est?.usage||0)/1048576)}MB / 上限 ${Math.round((est?.quota||0)/1048576)}MB`); }
 let thumbUrl=null;
-async function refresh(){ const all=(await dbAll()).sort((a,b)=>a.time-b.time);
-  const zc=all.filter(p=>!p.exported&&p.zipped).length;
-  $("#count").textContent=`保存 ${all.length}枚（未書き出し ${all.filter(p=>!p.exported&&!p.zipped).length}${zc?`・zip済み ${zc}`:""}）`;
-  $("#nbadge").textContent=all.length;
+// 直近5枚（この起動の中だけ）。フォルダへ移すとアプリの中から消えるので、サムネ・共有・「すぐ削除」のためにメモリに持つ
+const RECENT=[];
+const recentAll=async()=>{ const m=new Map((await dbAll()).map(p=>[p.name,p])); RECENT.forEach(L=>{ if(!m.has(L.name)) m.set(L.name,L); }); return [...m.values()].sort((a,b)=>a.time-b.time); };
+async function refresh(){ const app=await dbAll(), all=await recentAll();
+  const zc=app.filter(p=>!p.exported&&p.zipped).length, ec=app.filter(p=>p.exported).length, un=app.length-zc-ec;
+  $("#count").textContent=`アプリの中 ${app.length}枚（未保存 ${un}${zc?`・zip済み ${zc}`:""}${ec?`・保存済みの写し ${ec}`:""}）`;
+  $("#nbadge").textContent=un; $("#nbadge").hidden=!un; // まだ本体のフォルダに入っていない枚数
   if(thumbUrl) URL.revokeObjectURL(thumbUrl); thumbUrl=null;
   if(all.length){ thumbUrl=URL.createObjectURL(all[all.length-1].blob); $("#thumb").style.backgroundImage=`url(${thumbUrl})`; } else $("#thumb").style.backgroundImage="";
   $("#thumbs").innerHTML=""; for(const p of all.slice(-8).reverse()){ const im=new Image(); im.src=URL.createObjectURL(p.blob); im.onload=()=>URL.revokeObjectURL(im.src); $("#thumbs").append(im); } }
@@ -794,21 +896,130 @@ function dirPerm(ask){ if(!dirH) return Promise.resolve(false);
   const o={mode:"readwrite"};
   return (async()=>{ try{ let st=await dirH.queryPermission(o); if(st!=="granted" && ask) st=await dirH.requestPermission(o);
     if(st!=="granted") log("フォルダの権限:", st); return st==="granted"; }catch(e){ log("フォルダの権限を確かめられません", e.name); return false; } })(); }
-async function writeToDir(p){
-  try{ const d1=await dirH.getDirectoryHandle(safeName(p.project),{create:true}), d2=await d1.getDirectoryHandle(ymd(p.time),{create:true});
-    const fh=await d2.getFileHandle(p.name,{create:true}), w=await fh.createWritable(); await w.write(p.blob); await w.close();
-    log(`フォルダへ保存 ${safeName(p.project)}/${ymd(p.time)}/${p.name}`); return true;
-  }catch(e){ log("フォルダへ書けません", e.name, e.message); return false; } }
-function syncDir(){ $("#pickDir").textContent= dirH ? `フォルダ：${dirH.name}（変える）` : "フォルダを選ぶ"; $("#toDir").disabled=!dirH;
-  if(!window.showDirectoryPicker){ $("#pickDir").disabled=true; $("#dirNote").textContent="この端末の Chrome はフォルダへの直接保存に対応していません（Chrome 132 以降が必要）。写真はアプリの中に残り、zip で書き出せます。"; } }
-$("#pickDir").onclick=async()=>{
+// フォルダへの書き込みと削除は1つずつ（同時に開いた別のタブとも順番を守る）。一括で移すときも1枚ごとに順番を取り直す＝撮った写真を待たせない
+let lockQ=Promise.resolve();
+const withLock=fn=>{ if(navigator.locks) return navigator.locks.request("kb-save",fn); const r=lockQ.then(fn); lockQ=r.catch(()=>{}); return r; };
+async function readFile(dir,name){ try{ return new Uint8Array(await (await (await dir.getFileHandle(name)).getFile()).arrayBuffer()); }catch(e){ if(e.name==="NotFoundError") return null; throw e; } }
+const isHead=(a,b)=>{ if(a.length>b.length) return false; for(let i=0;i<a.length;i++) if(a[i]!==b[i]) return false; return true; }; // a が b の先頭と同じか
+// フォルダへ書き始める前に、書き先を残す（確かめる前に止まっても・開き直しても、消すときにフォルダの書きかけまで消せる）。
+// 写真の記録には触らず、kb-dir に "try:写真の名前" で置く。中身は 選んだフォルダのハンドル＋文字だけ（子フォルダのハンドルの保存は Android で確かめていないため）
+const triesOf=async name=>(await hdb("readonly",s=>s.get("try:"+name)))||[], clearTries=name=>hdb("readwrite",s=>s.delete("try:"+name)).catch(()=>{});
+async function noteTry(photo, spot){ const l=await triesOf(photo);
+  for(const t of l) if(t.name===spot.name && t.path.join("/")===spot.path.join("/") && await t.root.isSameEntry(spot.root)) return;
+  await hdb("readwrite",s=>s.put([...l,spot],"try:"+photo)); }
+// 書き先のフォルダを開く。無くなっていれば null
+async function openSpot(t){ try{ let d=t.root; for(const n of t.path) d=await d.getDirectoryHandle(n); return {dir:d,name:t.name}; }catch(e){ if(e.name==="NotFoundError") return null; throw e; } }
+const sameFile=async(a,b)=>!!a && a.name===b.name && await a.dir.isSameEntry(b.dir);
+// 書いて、読み返して全部同じなら {dir,name} を返す。だめなら null（アプリの中の写しは消さない）
+async function writeToDir(p, root){
+  try{ const d1=await root.getDirectoryHandle(safeName(p.project),{create:true}), dir=await d1.getDirectoryHandle(ymd(p.time),{create:true}), want=new Uint8Array(await p.blob.arrayBuffer());
+    for(let i=0;i<100;i++){
+      const name= i ? fileName(new Date(p.time+i)) : p.name, cur=await readFile(dir,name);
+      if(cur && !isHead(cur,want)) continue;               // 中身の違う同じ名前 → 上書きせず次の名前
+      if(cur && cur.length===want.length) return {dir,name}; // 前に書けていた（写しを消す前に止まった）
+      await noteTry(p.name,{root,path:[d1.name,dir.name],name}); // 記録できなければ書かない（例外 → アプリの中に残る）
+      const w=await (await dir.getFileHandle(name,{create:true})).createWritable(); await w.write(p.blob); await w.close(); // 無い、または途中で切れた残骸
+      for(let k=0;k<2;k++){ if(k) await new Promise(r=>setTimeout(r,400));
+        const got=await readFile(dir,name); if(got && got.length===want.length && isHead(got,want)){ log(`フォルダへ保存 ${d1.name}/${dir.name}/${name}`); return {dir,name}; } }
+      log("フォルダに書いた中身が一致しません", name); return null; }
+    log("フォルダに空いている名前がありません"); return null;
+  }catch(e){ log("フォルダへ書けません", e.name, e.message); return null; } }
+// アプリの中の1枚をフォルダへ移す："ok"／"ng"（アプリの中に残る）／"gone"（待っている間に消された）
+const storeOne=(name, root)=>withLock(async()=>{
+  const p=await dbGet(name); if(!p) return "gone";
+  const dest=await writeToDir(p, root); if(!dest) return "ng";
+  const L=RECENT.find(x=>x.name===name); if(L){ L.dest=dest; L.why=""; L.tries=await triesOf(name).catch(()=>[]); }
+  try{ await dbDel(name); await clearTries(name); }catch(e){ log("アプリの中の写しを消せません", e?.name); try{ p.exported=true; await dbPut(p); }catch(_){} }
+  return "ok"; });
+// まだフォルダに入っていない写真を移す。withZip=true なら zip に入れた写真も（自動では移さない）
+let flushing=false;
+async function flushToDir(withZip){
+  const root=dirH, out={n:0,ng:0,left:0}; if(!root || flushing) return out; flushing=true;
+  try{ for(const {name} of (await dbAll()).filter(p=>!p.exported&&(withZip||!p.zipped)).sort((a,b)=>a.time-b.time)){
+      if(dirH!==root || out.ng>=3) break; // 保存先が変わった・続けて書けない
+      const r=await storeOne(name, root); if(r==="ok") out.n++; else if(r==="ng") out.ng++; }
+    if(out.ng) out.left=(await dbAll()).filter(p=>!p.exported&&(withZip||!p.zipped)).length;
+  } finally { flushing=false; }
+  if(out.n||out.ng){ log(`フォルダへ移した ${out.n}枚・失敗 ${out.ng}枚`); syncBar(); await refresh(); }
+  return out; }
+/* 1枚を消す。L={name:アプリの中の名前（無ければ null）, dest:{dir,name}（フォルダのファイル。無ければ null）}
+   アプリの中 → フォルダの順（逆だと、フォルダから消えた後に写しが残って、次に移すとき復活する）。
+   書きかけた先（tries）も見て、中身が同じか先頭だけ同じ（切れた残骸）のときだけ消す。残った・確かめられないときは「写真を消しました」と言わない */
+// フォルダの1つのファイルと同じ写真（または、そのファイルが書きかけの残骸である写真）を、アプリの中から探す
+async function appCopies(dest){ const cur=await readFile(dest.dir,dest.name), list=[]; if(!cur) return list;
+  for(const c of await dbAll()){ let mine=c.name===dest.name && cur.length>0;
+    if(!mine) for(const t of await triesOf(c.name)) if(t.name===dest.name && await sameFile(await openSpot(t).catch(()=>null),dest)) mine=true;
+    if(!mine) continue; const b=new Uint8Array(await c.blob.arrayBuffer()); if(isHead(cur,b)) list.push({name:c.name, blob:c.blob, partial:cur.length<b.length}); }
+  return list; }
+async function askPerm(dir){ try{ return await dir.requestPermission({mode:"readwrite"})==="granted"; }catch(e){ log("フォルダの権限を確かめられません", e.name); return false; } }
+async function removeFile(spot){ try{ await spot.dir.removeEntry(spot.name); }catch(e){ if(e.name!=="NotFoundError"){ log("フォルダの写真を消せません", e.name, e.message); return false; } } return !(await readFile(spot.dir,spot.name)); }
+async function removePhoto(L){
+  if(L.dest){ if(!(await askPerm(L.dest.dir))){ toast("フォルダの許可がないため消せません", 4000); return false; } } // 押した直後に求める
+  else if(L.name) for(const t of await triesOf(L.name).catch(()=>[])) await askPerm(t.root); // だめなら下で読めず「残っている場合があります」になる
+  let gone=false; // アプリの中の写しを消したか
+  const r=await withLock(async()=>{
+    const p=L.name ? await dbGet(L.name) : null, dest=L.dest;
+    if(!p && !dest) return "moved";
+    if(p && p.exported && !dest){ await dbDel(p.name); await clearTries(p.name); return "copy"; } // 本体はフォルダに入っている＝写しだけを消す
+    const copies= L.name ? [] : await appCopies(dest); // フォルダの一覧から：アプリの中の同じ写真も一緒に消す（残すと次に移すとき戻る）
+    if(copies.some(c=>c.partial) && !L.warned) return "warn"; // 書きかけのファイル：完全な写真も消えることを、先に知らせてから
+    // 消す前に、書きかけた先と中身を全部読んでおく
+    const jobs=[]; for(const x of p?[p]:copies) jobs.push({tries:await triesOf(x.name), blob:x.blob}); if(!p && L.tries) jobs.push({tries:L.tries, blob:L.blob});
+    for(const j of jobs) j.want= j.tries.length ? new Uint8Array(await j.blob.arrayBuffer()) : null;
+    for(const n of p?[p.name]:copies.map(c=>c.name)){ await dbDel(n); gone=true; await clearTries(n); }
+    let res= copies.length ? "both" : "ok";
+    for(const {tries,want} of jobs) for(const t of tries){ try{ const at=await openSpot(t); if(!at || (dest && await sameFile(at,dest))) continue;
+        const cur=await readFile(at.dir,at.name); if(cur && !(isHead(cur,want) && await removeFile(at))) res="unsure"; } // 中身が違うファイルは消さない（自分の書き損じか別の写真か分からない）
+      catch(e){ log("書きかけた先を確かめられません", e?.name); res="unsure"; } }
+    if(dest && !(await removeFile(dest))) return "dirng";
+    const names=new Set([L.name,...copies.map(c=>c.name)]);
+    for(const x of RECENT.slice()) if(x===L || names.has(x.name) || (dest && x.dest && await sameFile(x.dest,dest))){ RECENT.splice(RECENT.indexOf(x),1); if(barL===x) hideBar(); }
+    return res;
+  }).catch(e=>{ log("消せません", e?.name, e?.message); return gone?"unsure":"ng"; });
+  const MSG={ok:"写真を消しました", both:"写真を消しました（アプリの中の写しも）", copy:"アプリの中の写しを消しました（フォルダの写真は残っています）",
+    unsure:L.dest?"写真を消しましたが、前に書きかけたファイルがフォルダに残っている場合があります":"アプリの中の写しを消しました（フォルダに残っている場合があります）",
+    moved:"フォルダへ移した写真です。一覧を開き直して消してください", ng:"消せませんでした", warn:"アプリの中にも同じ写真があります。もう一度「削除」を押して確かめてください",
+    dirng:(gone?"アプリの中の写しは消しましたが、":"")+"フォルダの写真を消せませんでした。端末のファイルアプリで消してください"};
+  log("削除:", r); toast(MSG[r], r==="ok"?2200:5000);
+  await refresh().catch(()=>{}); return ["ok","both","copy","unsure"].includes(r); }
+// 1回目に押したとき：書きかけのファイルなら、アプリの中の完全な写真も消えることを知らせる
+async function warnPartial(L, btn){ if(L.name || !L.dest) return;
+  if((await appCopies(L.dest)).some(c=>c.partial)){ L.warned=true; btn.textContent="完全な写真も消す"; toast("書きかけのファイルです。消すと、アプリの中にある完全な写真も消えます。残すなら消さずに、設定の「アプリの中の写真をフォルダへ移す」を押してください", 8000); } }
+// 「削除」のボタン：同じ写真で2回押したときだけ消す（間に写真が替わったら最初から）
+function armDelete(btn, target, done, warn){ let arm=null, t=0;
+  const reset=()=>{ arm=null; clearTimeout(t); btn.textContent="削除"; btn.classList.remove("arm"); };
+  btn.onclick=async e=>{ e.stopPropagation(); const L=target(); if(!L) return;
+    if(!arm || arm.L!==L){ reset(); const a=arm={L,at:performance.now(),ready:false}; btn.textContent="もう一度で消す"; btn.classList.add("arm"); t=setTimeout(reset,8000);
+      try{ if(warn) await warn(L,btn); }catch(e){ log("写しを確かめられません", e?.name); } a.ready=true; a.at=performance.now(); return; }
+    if(!arm.ready || performance.now()-arm.at<300) return; // 二度押しの弾みでは消さない
+    reset(); btn.disabled=true; try{ if(await removePhoto(L)) await done?.(); } finally { btn.disabled=false; } };
+  return reset; }
+/* 撮った直後の帯 */
+let barL=null, barT=0;
+const barReset=armDelete($("#abDel"), ()=>barL);
+function hideBar(){ barL=null; clearTimeout(barT); barReset(); $("#abar").classList.remove("on"); }
+function showBar(L){ barReset(); barL=L; syncBar(); $("#abar").classList.add("on"); clearTimeout(barT); barT=setTimeout(hideBar,20000); }
+function syncBar(){ const L=barL; if(!L) return; const b=$("#abDir"); b.hidden=true;
+  let t; if(L.dest) t="本体のフォルダに保存しました"; else if(L.why==="wait") t="フォルダへ保存しています…";
+  else if(dirH){ t= L.why==="ng"?"フォルダに保存できていません（アプリの中にあります）":"フォルダに未保存（アプリの中にあります）"; b.hidden=false; b.textContent="フォルダへ"; }
+  else { t="アプリの中に保存（本体のフォルダが未設定）"; b.hidden=!window.showDirectoryPicker; b.textContent="保存先を選ぶ"; }
+  $("#abTxt").textContent=t; }
+$("#abX").onclick=hideBar; $("#abDir").onclick=()=> dirH ? moveAll(false) : chooseDir();
+
+function syncDir(){ const t= dirH ? `フォルダ：${dirH.name}（変える）` : "フォルダを選ぶ"; $("#pickDir").textContent=t; $("#s_dir").textContent=t; $("#toDir").disabled=!dirH; syncBar();
+  if(!window.showDirectoryPicker){ $("#pickDir").disabled=$("#s_dir").disabled=true; $("#s_dir").textContent="この端末の Chrome では選べません"; $("#dirNote").textContent="この端末の Chrome はフォルダへの直接保存に対応していません（Chrome 132 以降が必要）。写真はアプリの中に残り、zip で書き出せます。"; } }
+async function chooseDir(){
   try{ const h=await showDirectoryPicker({id:"kokuban",mode:"readwrite",startIn:"pictures"}); dirH=h; await hdb("readwrite",s=>s.put(h,"root"));
     log("保存先のフォルダ:", h.name); toast(`保存先：${h.name}`); syncDir(); }
-  catch(e){ if(e.name!=="AbortError"){ log("フォルダを選べません", e.name, e.message); toast("このフォルダは選べません。Pictures の中などに新しいフォルダを作って選んでください"); } } };
-$("#toDir").onclick=async()=>{ if(!dirH || !(await dirPerm(true))){ toast("フォルダの権限がありません"); return; }
-  const all=(await dbAll()).filter(p=>!p.exported); let n=0;
-  for(const p of all){ if(await writeToDir(p)){ p.exported=true; await dbPut(p); n++; } }
-  toast(`${n}枚をフォルダへ保存しました`); gaTrack("kokuban_export",{fmt:"dir",n}); refresh(); };
+  catch(e){ if(e.name!=="AbortError"){ log("フォルダを選べません", e.name, e.message); toast("このフォルダは選べません。Pictures の中などに新しいフォルダを作って選んでください"); } return; }
+  const r=await flushToDir(false); // 選ぶ前に撮った分も本体へ
+  if(r.n||r.ng){ toast(`アプリの中の ${r.n}枚をフォルダへ移しました${r.ng?`（${r.left}枚は移せず、アプリの中に残っています）`:""}`, 4000); if(r.n) gaTrack("kokuban_export",{fmt:"dir",n:r.n}); } }
+async function moveAll(withZip){ if(!dirH || !(await dirPerm(true))){ toast("フォルダの権限がありません"); return; }
+  if(flushing){ toast("いまフォルダへ移しています"); return; }
+  const r=await flushToDir(withZip); toast(`${r.n}枚をフォルダへ移しました${r.ng?`（${r.left}枚は移せず、アプリの中に残っています）`:""}`, 4000); if(r.n) gaTrack("kokuban_export",{fmt:"dir",n:r.n}); }
+$("#pickDir").onclick=chooseDir; $("#toDir").onclick=()=>moveAll(true); // こちらは zip に入れた写真も移す
+$("#s_dir").onclick=()=>{ readSetup(); chooseDir(); }; // 選ぶ画面へ移る間に入力が消えないよう、先に覚える
+withLock(async()=>{ const have=new Set((await dbAll()).map(p=>p.name)); for(const k of await hdb("readonly",s=>s.getAllKeys())) if(String(k).startsWith("try:") && !have.has(k.slice(4))) await clearTries(k.slice(4)); }).catch(()=>{});
 hdb("readonly",s=>s.get("root")).then(h=>{ if(h){ dirH=h; log("保存先のフォルダ:", h.name); } syncDir(); }).catch(()=>syncDir());
 
 /* ---------- 写真一覧（フォルダをたどる。フォルダが無いときはアプリの中の写真を日付ごとに） ---------- */
@@ -817,34 +1028,43 @@ const freeUrls=()=>{ purls.forEach(u=>URL.revokeObjectURL(u)); purls=[]; };
 async function openPhotos(){ $("#photosM").classList.add("on"); pathStack=[]; await showPhotos(); }
 $("#photosClose").onclick=()=>{ $("#photosM").classList.remove("on"); freeUrls(); };
 $("#photosSet").onclick=()=>{ $("#photosM").classList.remove("on"); freeUrls(); openSheet("save"); };
-$("#pbig").onclick=()=>{ $("#pbig").classList.remove("on"); };
+let bigL=null; const bigReset=armDelete($("#pbDel"), ()=>bigL, ()=>{ closeBig(); return showPhotos(); }, (L,b)=>warnPartial(L,{set textContent(v){ if(bigL===L) b.textContent=v; }}));
+const closeBig=()=>{ bigL=null; bigReset(); $("#pbig").classList.remove("on"); };
+$("#pbig").onclick=closeBig;
+const APPDIR={app:true,name:"アプリの中"}; // フォルダを選んでいるときの「まだ移していない写真」
+const MINE=/^\d{8}_\d{6}_\d{3}_[A-Z0-9]{4}\.jpg$/; // このアプリが付けた名前の写真だけ消せる
+const appL=p=>RECENT.find(x=>x.name===p.name)||{name:p.name,dest:null};
 function crumb(names){ const c=$("#crumb"); c.innerHTML="";
   const top=document.createElement("button"); top.textContent= dirH?(dirH.name||"保存先"):"アプリの中"; top.onclick=()=>{ pathStack=[]; showPhotos(); }; c.append(top);
   names.forEach((n,i)=>{ c.append(" › "); const b=document.createElement("button"); b.textContent=n; b.onclick=()=>{ pathStack=pathStack.slice(0,i+1); showPhotos(); }; c.append(b); }); }
 function fold(name,sub,go){ const b=document.createElement("button"); b.className="fold"; b.innerHTML=`<b></b><span></span>`; b.querySelector("b").textContent=name; b.querySelector("span").textContent=sub; b.onclick=go; return b; }
-function thumbImg(blob,name){ const u=URL.createObjectURL(blob); purls.push(u); const im=new Image(); im.loading="lazy"; im.src=u; im.alt=name;
-  im.onclick=()=>{ $("#pbig img").src=u; $("#pbig span").textContent=name; $("#pbig").classList.add("on"); }; return im; }
+function thumbImg(blob,name,L=null){ const u=URL.createObjectURL(blob); purls.push(u); const im=new Image(); im.loading="lazy"; im.src=u; im.alt=name;
+  im.onclick=()=>{ bigReset(); bigL=L; $("#pbDel").hidden=!L; $("#pbig img").src=u; $("#pbig span").textContent=name; $("#pbig").classList.add("on"); }; return im; }
 let showGen=0;
 async function showPhotos(){
-  showGen++; freeUrls(); const g=$("#pgrid"); g.innerHTML="";
+  const gen=++showGen; freeUrls(); const g=$("#pgrid"); g.innerHTML=""; const inApp=(await dbAll()).sort((a,b)=>b.time-a.time); if(gen!==showGen) return;
+  if(!pathStack.length && RECENT.length){ const h=document.createElement("h4"); h.textContent="いま撮った写真（タップで大きく・削除）"; g.append(h, ...RECENT.slice().reverse().map(L=>thumbImg(L.blob,L.dest?.name||L.name,L))); const h2=document.createElement("h4"); h2.textContent="保存した写真"; g.append(h2); }
   if(dirH){
-    let st="prompt"; try{ st=await dirH.queryPermission({mode:"read"}); }catch(e){}
+    if(pathStack[0]===APPDIR){ crumb([APPDIR.name]); pageThumbs(g, inApp, async p=>thumbImg(p.blob,p.name,appL(p))); return; }
+    if(!pathStack.length && inApp.length) g.append(fold(APPDIR.name,`フォルダへ移していない写真・前の写し ${inApp.length}枚`,()=>{ pathStack=[APPDIR]; showPhotos(); }));
+    let st="prompt"; try{ st=await dirH.queryPermission({mode:"read"}); }catch(e){} if(gen!==showGen) return;
     if(st!=="granted"){ crumb([]); const b=fold("フォルダを開く","見るには許可が要ります",async()=>{ try{ await dirH.requestPermission({mode:"readwrite"}); }catch(e){} showPhotos(); }); g.append(b); return; }
     let h=dirH; const names=[]; for(const hh of pathStack){ h=hh; names.push(hh.name); } crumb(names);
     const dirs=[], files=[];
     for await (const e of h.values()){ if(e.kind==="directory") dirs.push(e); else if(/\.jpe?g$/i.test(e.name)) files.push(e); }
+    if(gen!==showGen) return;
     dirs.sort((a,b)=>b.name.localeCompare(a.name)).forEach(d=>g.append(fold(d.name,"フォルダ",()=>{ pathStack.push(d); showPhotos(); })));
     files.sort((a,b)=>b.name.localeCompare(a.name));
-    pageThumbs(g, files, async f=>thumbImg(await f.getFile(), f.name));
-    if(!dirs.length && !files.length) g.innerHTML='<div style="opacity:.8;font-size:13px">まだ写真がありません。</div>';
+    pageThumbs(g, files, async f=>thumbImg(await f.getFile(), f.name, MINE.test(f.name)?{name:null,dest:{dir:h,name:f.name}}:null));
+    if(!dirs.length && !files.length && !g.children.length) g.innerHTML='<div style="opacity:.8;font-size:13px">まだ写真がありません。</div>';
     return;
   }
   // フォルダを選んでいないとき：アプリの中の写真を 撮影日 ごとに
-  const all=(await dbAll()).sort((a,b)=>b.time-a.time);
+  const all=inApp;
   if(!pathStack.length){ crumb([]); const by=new Map(); all.forEach(p=>{ const k=ymd(p.time); by.set(k,(by.get(k)||0)+1); });
     if(!by.size){ g.innerHTML='<div style="opacity:.8;font-size:13px">まだ写真がありません。</div>'; return; }
     by.forEach((n,k)=>g.append(fold(k,`${n}枚`,()=>{ pathStack=[k]; showPhotos(); }))); return; }
-  crumb(pathStack); pageThumbs(g, all.filter(p=>ymd(p.time)===pathStack[0]), async p=>thumbImg(p.blob,p.name));
+  crumb(pathStack); pageThumbs(g, all.filter(p=>ymd(p.time)===pathStack[0]), async p=>thumbImg(p.blob,p.name,appL(p)));
 }
 // 写真が多いときに全部を一度に読まない：新しい順に60枚ずつ、「さらに表示」で続き
 const PAGE=60;
@@ -878,11 +1098,13 @@ $("#zip").onclick=async()=>{
   let z; try{ z=await zipStore(all); }catch(e){ log("zip を作れません", e?.name, e?.message); toast("zip を作れませんでした（写真はアプリの中に残っています）", 5000); return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(z); a.download=`kokuban_${all[0].name.slice(0,15)}_${all.length}.zip`; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-  try{ for(const p of all){ if(!p.zipped){ p.zipped=true; await dbPut(p); } } }catch(e){ log("zip済みの印を付けられません", e.name); }
+  try{ for(const {name} of all) await withLock(async()=>{ const p=await dbGet(name); if(p && !p.zipped){ p.zipped=true; await dbPut(p); } }); /* 作っている間に消した・移した写真を書き戻さない */ }catch(e){ log("zip済みの印を付けられません", e.name); }
   log(`zip ${all.length}枚 ${Math.round(z.size/1048576*10)/10}MB を保存`); gaTrack("kokuban_export",{fmt:"zip",n:all.length}); refresh();
 };
 $("#share").onclick=async()=>{
-  const all=(await dbAll()).sort((a,b)=>a.time-b.time).slice(-5), files=all.map(p=>new File([p.blob],p.name,{type:"image/jpeg"}));
+  const all=(await recentAll()).slice(-5);
+  if(!all.length){ toast("共有できる写真がアプリの中にありません（フォルダの写真は端末のギャラリーから共有できます）", 4000); return; }
+  const files=all.map(p=>new File([p.blob],p.name,{type:"image/jpeg"}));
   if(!navigator.canShare?.({files})){ log("この端末は写真の共有に対応していません"); toast("この端末は写真の共有に対応していません"); return; }
   try{ await navigator.share({files}); log(`共有 ${files.length}枚`); gaTrack("kokuban_export",{fmt:"share",n:files.length}); }catch(e){ log("共有をやめました:", e.name); }
 };
@@ -896,11 +1118,11 @@ $("#del").onclick=async()=>{
     if(!n){ toast("消せる写真はありません（フォルダへ保存したか zip に入れた写真だけ消せます）", 4000); return; }
     delArm=Date.now(); $("#del").textContent=`もう一度押すと${n}枚を消します（フォルダ ${t.dir.length}・zip ${t.zip.length}）`;
     if(t.zip.length) toast(`zip に入れた ${t.zip.length}枚も消えます。zip を PC などへ移したことを確かめてから、もう一度押してください`, 6000);
-    clearTimeout(delT); delT=setTimeout(()=>$("#del").textContent="書き出し済みを消す",6000); return; }
-  const t=delPlan; delPlan=null; delArm=0; clearTimeout(delT); $("#del").textContent="書き出し済みを消す";
+    clearTimeout(delT); delT=setTimeout(()=>$("#del").textContent="書き出し済みの写しを消す",6000); return; }
+  const t=delPlan; delPlan=null; delArm=0; clearTimeout(delT); $("#del").textContent="書き出し済みの写しを消す";
   const done=[...t.dir,...t.zip]; // 1回目に枚数を見せた写真だけを消す
-  try{ await tx("readwrite",s=>{ done.forEach(p=>s.delete(p.name)); }); }catch(e){ log("消せません", e?.name); toast("消せませんでした"); return; }
-  log(`書き出し済み ${done.length}枚を消しました（フォルダ ${t.dir.length}・zip ${t.zip.length}）`); toast(`${done.length}枚を消しました`); refresh();
+  try{ await withLock(()=>tx("readwrite",s=>{ done.forEach(p=>s.delete(p.name)); })); }catch(e){ log("消せません", e?.name); toast("消せませんでした"); return; }
+  log(`書き出し済み ${done.length}枚を消しました（フォルダ ${t.dir.length}・zip ${t.zip.length}）`); hideBar(); done.forEach(p=>{ const i=RECENT.findIndex(x=>x.name===p.name); if(i>=0 && !RECENT[i].dest) RECENT.splice(i,1); }); toast(`${done.length}枚を消しました`); refresh();
 };
 
 /* ---------- 黒板の設定シート ---------- */
@@ -922,7 +1144,7 @@ async function openEditor(){
 }
 async function closeEditor(){
   selectField(null); document.activeElement?.blur?.(); document.body.classList.remove("editing");
-  tryLock("landscape"); setTimeout(fitStage,250);
+  try{ screen.orientation.unlock?.(); }catch(e){} setTimeout(fitStage,250); // 撮影画面は縦でも横でも撮れるので、固定を外す
 }
 $("#edit").onclick=openEditor; $("#edit2").onclick=openEditor; $("#editDone").onclick=closeEditor;
 
@@ -979,7 +1201,8 @@ const saveBoards=()=>{ localStorage.kb_boards=JSON.stringify(BOARDS); localStora
 window.__kb.BOARDS=BOARDS;
 const autoName=()=>[F.koushu,(F.naiyou||"").split("\n")[0]].filter(Boolean).join("・")||"（名前なし）";
 const curBoard=()=>BOARDS.find(b=>b.id===curId);
-const same=b=>b && b.layout===B.layout && FIELD_KEYS.concat("zumen").every(k=>(b.fields[k]||"")===(F[k]||""));
+const fv=(o,k)=>k==="nfs"?(o[k]||"1"):(o[k]||"");
+const same=b=>b && b.layout===B.layout && FIELD_KEYS.concat("zumen","nfs").every(k=>fv(b.fields,k)===fv(F,k));
 function syncBoardName(){ const b=curBoard();
   $("#bName").innerHTML=b? `${b.name.replace(/[<&]/g,"")}${same(b)?"":" <b>・未保存</b>"}` : "<b>まだ保存していない黒板</b>"; }
 /* 新規・上書きの動き */
@@ -1000,7 +1223,7 @@ $("#bNew").onclick=()=>{ const b={id:Date.now().toString(36),name:autoName(),fie
   BOARDS.push(b); curId=b.id; saveBoards(); syncBoardName(); boardFx("new"); toast("新しい黒板として保存しました"); gaTrack("kokuban_board",{action:"new"}); };
 $("#bSave").onclick=()=>{ const b=curBoard(); if(!b){ $("#bNew").onclick(); return; }
   Object.assign(b,{name:autoName(),fields:{...F},layout:B.layout,time:Date.now()}); saveBoards(); syncBoardName(); boardFx("save"); toast("上書き保存しました"); gaTrack("kokuban_board",{action:"save"}); };
-function loadBoard(b){ for(const k of FIELD_KEYS) F[k]=b.fields[k]||""; F.zumen=b.fields.zumen||""; B.layout=b.layout||"std"; curId=b.id;
+function loadBoard(b){ for(const k of FIELD_KEYS) F[k]=b.fields[k]||""; F.zumen=b.fields.zumen||""; F.nfs=b.fields.nfs||"1"; B.layout=b.layout||"std"; curId=b.id; syncNfs();
   clampBoard(); saveFields(); saveBoard(); saveBoards(); syncLook(); paint(); paintEditor(); syncBoardName(); }
 function openList(){
   const el=$("#blist");
@@ -1030,6 +1253,10 @@ const zRefs=()=>new Set([F.zumen,...BOARDS.map(b=>b.fields.zumen)].map(z=>zparse
 async function zGc(){ try{ const used=zRefs(), keys=await ztx("readonly",s=>s.getAllKeys());
   const gone=(keys||[]).filter(k=>!used.has(k)); if(!gone.length) return;
   await ztx("readwrite",s=>{ gone.forEach(k=>s.delete(k)); }); gone.forEach(k=>{ ZIMG.get(k)?.close?.(); ZIMG.delete(k); ZNAME.delete(k); }); log("使っていない図面を消しました", gone.length); }catch(e){ log("図面の片付けに失敗", e.name); } }
+$("#pnFs").insertAdjacentHTML("beforeend",NFS.map(([v,n])=>`<button data-v="${v}">${n}</button>`).join(""));
+function syncNfs(){ $("#pnFs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===(F.nfs||"1"))); }
+$("#pnFs").querySelectorAll("button").forEach(b=>b.onclick=()=>{ F.nfs=b.dataset.v; saveFields(); syncNfs(); paint(); paintEditor(); syncBoardName(); });
+syncNfs();
 function syncZ(){ const z=zparse(F.zumen); $("#zRot").disabled=$("#zDel").disabled=!z;
   $("#zName").textContent= z ? (ZNAME.get(z.id)||"図面") : (B.layout==="std"?"":"図面は「標準」の黒板で描きます"); }
 function setZ(z){ F.zumen=z; saveFields(); syncZ(); paint(); paintEditor(); syncBoardName(); }
@@ -1049,13 +1276,13 @@ $("#zFile").onchange=async e=>{ const file=e.target.files?.[0]; e.target.value="
   }catch(err){ log("図面を読めません", err.name, err.message); toast("この画像は読めませんでした"); } };
 $("#zRot").onclick=()=>{ const z=zparse(F.zumen); if(z) setZ(z.id+":"+((z.rot+90)%360)); };
 $("#zDel").onclick=()=>{ if(!F.zumen) return; setZ(""); zGc(); toast("図面を外しました"); };
-window.__kb.ZIMG=ZIMG; window.__kb.zoom=()=>({z:ZOOM,max:maxZoom(),srcW});
+Object.assign(window.__kb,{RECENT,showBar,triesOf,openSpot,flushToDir,storeOne,dbAll,dbPut,setDir:h=>{ dirH=h; syncDir(); }}); window.__kb.ZIMG=ZIMG; window.__kb.zoom=()=>({z:ZOOM,max:maxZoom(),srcW});
 
 /* ---------- 初期設定 ---------- */
 function openSetup(){ $("#s_name").value=P.name; $("#s_start").value=P.start; $("#s_end").value=P.end; $("#s_company").value=P.company; $("#setupM").classList.add("on"); }
-$("#s_save").onclick=()=>{ P.name=$("#s_name").value.trim(); P.start=$("#s_start").value; P.end=$("#s_end").value; P.company=$("#s_company").value.trim();
-  if(P.start && P.end && P.start>P.end){ toast("工期の始めと終わりが逆です"); return; }
-  saveProject(); $("#setupM").classList.remove("on"); paint(); paintEditor(); toast("初期設定を保存しました"); gaTrack("kokuban_setup"); };
+function readSetup(){ const a=$("#s_start").value, b=$("#s_end").value; if(a && b && a>b){ toast("工期の始めと終わりが逆です"); return false; }
+  P.name=$("#s_name").value.trim(); P.start=a; P.end=b; P.company=$("#s_company").value.trim(); saveProject(); paint(); paintEditor(); return true; }
+$("#s_save").onclick=()=>{ if(!readSetup()) return; $("#setupM").classList.remove("on"); toast("初期設定を保存しました"); gaTrack("kokuban_setup"); };
 $("#s_later").onclick=()=>{ localStorage.kb_setup_later="1"; $("#setupM").classList.remove("on"); };
 $("#openSetup").onclick=()=>{ closeSheet(); openSetup(); };
 function checkPeriod(d){ const z=n=>String(n).padStart(2,"0"), day=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
@@ -1159,7 +1386,7 @@ setInterval(()=>{ if(!drag) paint(); },30000); // 日付が変わったときの
 
 log(`UA ${navigator.userAgent}`);
 log(`安全な接続=${isSecureContext}`);
-syncLook(); syncPortrait(); fitStage(); startCam(); wake(); refresh(); checkMic(); zLoadAll();
+syncLook(); fitStage(); startCam(); wake(); refresh(); checkMic(); zLoadAll();
 setTimeout(()=>gaTrack("kokuban_open",{standalone:matchMedia("(display-mode: standalone)").matches?"1":"0", has_dir:dirH?"1":"0", sr:srState==="available"?"local":netOn()?"net":"none"}),2000);
 if(!P.name && !P.company && !localStorage.kb_setup_later) openSetup(); // 初めて開いたとき
 if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").then(()=>log("オフラインの準備：登録済み")).catch(e=>log("オフラインの準備に失敗:", e.message));
