@@ -199,7 +199,9 @@ body.zsel #pnFs{display:flex}
   padding-right:env(safe-area-inset-right);box-shadow:-20px 0 40px rgba(0,0,0,.35)}
 body.open #sheet{transform:none} body.open #scrim{opacity:1;pointer-events:auto}
 .sh-head{display:flex;align-items:center;gap:10px;padding:10px 12px 8px}
-.sh-head h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.06em;flex:1}
+.sh-head h2{margin:0;white-space:nowrap;font-size:17px;font-weight:700;letter-spacing:.06em;flex:1}
+.ver{font-size:11px;font-weight:400;letter-spacing:0;opacity:.75;white-space:nowrap}
+.sh-head .ver{display:block;margin-top:2px}
 .sh-head h2::before{content:"";display:inline-block;width:10px;height:10px;background:var(--c10);border-radius:2px;margin-right:8px;transform:rotate(45deg)}
 #mini{display:block;width:100%;height:118px;border-radius:8px;border:1px solid var(--c30a)}
 .mini-wrap{padding:0 12px}
@@ -269,7 +271,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 </div></div>
 <div id="pbig"><img alt=""><span></span><button class="btn" id="pbDel">削除</button></div>
 <aside id="sheet" aria-label="黒板の設定">
-  <div class="sh-head"><h2>黒板</h2><button class="rb" id="closeSet" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh-head"><h2>黒板<span class="ver"></span></h2><button class="rb" id="closeSet" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="mini-wrap"><canvas id="mini"></canvas></div>
   <div class="tabs" role="tablist">
     <button data-tab="look" class="on">見た目</button><button data-tab="save">保存</button>
@@ -341,6 +343,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
   <label class="fld"><span>会社名</span><input id="s_company" enterkeyhint="done"></label>
   <div class="fld"><span>写真の保存先（端末本体のフォルダ。1枚ずつ保存します）</span><button class="btn" id="s_dir" style="width:100%">フォルダを選ぶ</button></div>
   <div class="note" id="costNote">公開ページ（jyouyou.info）では、使い方の改善のため、操作の回数（起動・撮影・保存の方式など）を Google アナリティクスで数えます。写真・黒板に入力した文字・工事名・会社名・ファイル名は送りません。</div>
+  <div class="note">工事黒板カメラ（試作）<span class="ver"></span></div>
   <div class="btns"><button class="btn" id="s_later">あとで</button><button class="btn main" id="s_save">保存</button></div>
 </div></div>
 <div id="toast"></div>
@@ -350,7 +353,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 
 <script>
 "use strict";
-const APP="KoujiKokubanProto", APPVER="0.0.12", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
+const APP="KoujiKokubanProto", APPVER="0.0.13", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
 const $=s=>document.querySelector(s);
 const log=(...a)=>{ const s=a.join(" "); $("#log").textContent=s+"\n"+$("#log").textContent; console.log("[kb]",s); };
 let toastT=0; const toast=(s,ms=2200)=>{ const t=$("#toast"); t.textContent=s; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),ms); };
@@ -887,6 +890,7 @@ async function refresh(){ const app=await dbAll(), all=await recentAll();
 
 /* ---------- 保存先のフォルダ（File System Access。Android の Chrome 132 以降） ---------- */
 let dirH=null;
+document.querySelectorAll(".ver").forEach(e=>e.textContent="版 "+APPVER); // いま動いている版（開き直しても古いままか見分けられるように）
 const hdbP=new Promise((ok,ng)=>{ const r=indexedDB.open("kb-dir",1); r.onupgradeneeded=()=>r.result.createObjectStore("h"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); });
 const hdb=async(mode,fn)=>{ const db=await hdbP; return new Promise((ok,ng)=>{ const t=db.transaction("h",mode), r=fn(t.objectStore("h")); t.oncomplete=()=>ok(r&&r.result); t.onerror=ev=>ng(txErr(t,ev)); t.onabort=()=>ng(abortErr(t)); }); };
 const safeName=s=>String(s||"").replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").replace(/^[.\s]+|[.\s]+$/g,"").slice(0,60)||"工事名なし";
@@ -920,15 +924,28 @@ async function writeToDir(p, root){
       await noteTry(p.name,{root,path:[d1.name,dir.name],name}); // 記録できなければ書かない（例外 → アプリの中に残る）
       const w=await (await dir.getFileHandle(name,{create:true})).createWritable(); await w.write(p.blob); await w.close(); // 無い、または途中で切れた残骸
       for(let k=0;k<2;k++){ if(k) await new Promise(r=>setTimeout(r,400));
-        const got=await readFile(dir,name); if(got && got.length===want.length && isHead(got,want)){ log(`フォルダへ保存 ${d1.name}/${dir.name}/${name}`); return {dir,name}; } }
+        const got=await readFile(dir,name); if(got && got.length===want.length && isHead(got,want)){ log(`フォルダへ保存 ${d1.name}/${dir.name}/${name}`); return {dir,name,fresh:true}; } }
       log("フォルダに書いた中身が一致しません", name); return null; }
     log("フォルダに空いている名前がありません"); return null;
   }catch(e){ log("フォルダへ書けません", e.name, e.message); return null; } }
+// 別の保存先に書けた後：前に書きかけた先に残る同じ写真・切れた残骸を消す。消せない・確かめられない先は返す（中身の違うファイルには触らない）
+async function sweepTries(p, dest){ const left=[], list=await triesOf(p.name); let want=null, cut=false;
+  if(dest.fresh && list.length===1) return {left,cut}; // 普通の1枚：記録は今書いた先だけ＝片付けるものは無い
+  for(const t of list) try{ const at=await openSpot(t); if(!at || await sameFile(at,dest)) continue;
+      const cur=await readFile(at.dir,at.name); if(!cur) continue; want=want||new Uint8Array(await p.blob.arrayBuffer());
+      if(isHead(cur,want)){ cut=true; if(!(await removeFile(at))) left.push(t); } else left.push(t); } // cut は消す前に立てる（消した後の確かめが失敗しても、本体が残っているかを必ず見る）
+    catch(e){ log("前の保存先を確かめられません", e?.name); left.push(t); }
+  return {left,cut}; }
+const leftOf=async name=>(await hdb("readonly",s=>s.get("left:"+name)))||[];
 // アプリの中の1枚をフォルダへ移す："ok"／"ng"（アプリの中に残る）／"gone"（待っている間に消された）
 const storeOne=(name, root)=>withLock(async()=>{
   const p=await dbGet(name); if(!p) return "gone";
-  const dest=await writeToDir(p, root); if(!dest) return "ng";
-  const L=RECENT.find(x=>x.name===name); if(L){ L.dest=dest; L.why=""; L.tries=await triesOf(name).catch(()=>[]); }
+  let dest=await writeToDir(p, root); if(!dest) return "ng";
+  let left=null; try{ const w=await sweepTries(p,dest); left=w.left;
+    if(w.cut && (await readFile(dest.dir,dest.name).catch(()=>null))?.length!==p.blob.size){ log("前の保存先と同じ場所でした。書き直します"); dest=await writeToDir(p, root); if(!dest) return "ng"; } // 別の道から同じフォルダを選んでいた
+    if(left.length) await hdb("readwrite",s=>s.put(left,"left:"+dest.name)); // 後で一覧から消すときに、もう一度確かめる
+  }catch(e){ log("前の保存先を片付けられません", e?.name); }
+  const L=RECENT.find(x=>x.name===name); if(L){ L.dest=dest; L.why=""; L.tries=left||await triesOf(name).catch(()=>[]); }
   try{ await dbDel(name); await clearTries(name); }catch(e){ log("アプリの中の写しを消せません", e?.name); try{ p.exported=true; await dbPut(p); }catch(_){} }
   return "ok"; });
 // まだフォルダに入っていない写真を移す。withZip=true なら zip に入れた写真も（自動では移さない）
@@ -954,17 +971,20 @@ async function appCopies(dest){ const cur=await readFile(dest.dir,dest.name), li
 async function askPerm(dir){ try{ return await dir.requestPermission({mode:"readwrite"})==="granted"; }catch(e){ log("フォルダの権限を確かめられません", e.name); return false; } }
 async function removeFile(spot){ try{ await spot.dir.removeEntry(spot.name); }catch(e){ if(e.name!=="NotFoundError"){ log("フォルダの写真を消せません", e.name, e.message); return false; } } return !(await readFile(spot.dir,spot.name)); }
 async function removePhoto(L){
-  if(L.dest){ if(!(await askPerm(L.dest.dir))){ toast("フォルダの許可がないため消せません", 4000); return false; } } // 押した直後に求める
+  if(L.dest){ if(!(await askPerm(L.dest.dir))){ toast("フォルダの許可がないため消せません", 4000); return false; } // 押した直後に求める
+    for(const t of await leftOf(L.dest.name).catch(()=>[])) await askPerm(t.root); }
   else if(L.name) for(const t of await triesOf(L.name).catch(()=>[])) await askPerm(t.root); // だめなら下で読めず「残っている場合があります」になる
   let gone=false; // アプリの中の写しを消したか
   const r=await withLock(async()=>{
     const p=L.name ? await dbGet(L.name) : null, dest=L.dest;
     if(!p && !dest) return "moved";
     if(p && p.exported && !dest){ await dbDel(p.name); await clearTries(p.name); return "copy"; } // 本体はフォルダに入っている＝写しだけを消す
+    if(p && !dest && !L.warned && await folderTwin(p)!=="no") return "twin"; // フォルダの同じ写真も消えることを、先に知らせてから
     const copies= L.name ? [] : await appCopies(dest); // フォルダの一覧から：アプリの中の同じ写真も一緒に消す（残すと次に移すとき戻る）
     if(copies.some(c=>c.partial) && !L.warned) return "warn"; // 書きかけのファイル：完全な写真も消えることを、先に知らせてから
     // 消す前に、書きかけた先と中身を全部読んでおく
-    const jobs=[]; for(const x of p?[p]:copies) jobs.push({tries:await triesOf(x.name), blob:x.blob}); if(!p && L.tries) jobs.push({tries:L.tries, blob:L.blob});
+    const jobs=[]; for(const x of p?[p]:copies) jobs.push({tries:await triesOf(x.name), blob:x.blob});
+    if(!p){ const l= L.tries?.length ? L.tries : await leftOf(dest.name); if(l.length) jobs.push({tries:l, blob:L.blob||new Blob([await readFile(dest.dir,dest.name)||""])}); } // 前の保存先で片付けられなかった分
     for(const j of jobs) j.want= j.tries.length ? new Uint8Array(await j.blob.arrayBuffer()) : null;
     for(const n of p?[p.name]:copies.map(c=>c.name)){ await dbDel(n); gone=true; await clearTries(n); }
     let res= copies.length ? "both" : "ok";
@@ -972,6 +992,7 @@ async function removePhoto(L){
         const cur=await readFile(at.dir,at.name); if(cur && !(isHead(cur,want) && await removeFile(at))) res="unsure"; } // 中身が違うファイルは消さない（自分の書き損じか別の写真か分からない）
       catch(e){ log("書きかけた先を確かめられません", e?.name); res="unsure"; } }
     if(dest && !(await removeFile(dest))) return "dirng";
+    if(dest && res!=="unsure") await hdb("readwrite",s=>s.delete("left:"+dest.name)).catch(()=>{});
     const names=new Set([L.name,...copies.map(c=>c.name)]);
     for(const x of RECENT.slice()) if(x===L || names.has(x.name) || (dest && x.dest && await sameFile(x.dest,dest))){ RECENT.splice(RECENT.indexOf(x),1); if(barL===x) hideBar(); }
     return res;
@@ -979,24 +1000,38 @@ async function removePhoto(L){
   const MSG={ok:"写真を消しました", both:"写真を消しました（アプリの中の写しも）", copy:"アプリの中の写しを消しました（フォルダの写真は残っています）",
     unsure:L.dest?"写真を消しましたが、前に書きかけたファイルがフォルダに残っている場合があります":"アプリの中の写しを消しました（フォルダに残っている場合があります）",
     moved:"フォルダへ移した写真です。一覧を開き直して消してください", ng:"消せませんでした", warn:"アプリの中にも同じ写真があります。もう一度「削除」を押して確かめてください",
+    twin:"フォルダにも同じ写真がある場合があります。もう一度「削除」を押して確かめてください",
     dirng:(gone?"アプリの中の写しは消しましたが、":"")+"フォルダの写真を消せませんでした。端末のファイルアプリで消してください"};
   log("削除:", r); toast(MSG[r], r==="ok"?2200:5000);
   await refresh().catch(()=>{}); return ["ok","both","copy","unsure"].includes(r); }
-// 1回目に押したとき：書きかけのファイルなら、アプリの中の完全な写真も消えることを知らせる
-async function warnPartial(L, btn){ if(L.name || !L.dest) return;
+// アプリの中の写真と全部同じものが、書き先のフォルダにもあるか（書けた後、確かめる前に止まった写真）
+async function folderTwin(p){ let want=null, res="no"; // "yes"／"no"／"unknown"（読めない）
+  for(const t of await triesOf(p.name)) try{ const at=await openSpot(t), cur=at && await readFile(at.dir,at.name); if(!cur || cur.length!==p.blob.size) continue;
+      want=want||new Uint8Array(await p.blob.arrayBuffer()); if(isHead(cur,want)) return "yes"; }catch(e){ log("書きかけた先を確かめられません", e?.name); res="unknown"; }
+  return res; }
+// 1回目に押したとき：もう片方の写真も消えるなら、先に知らせる
+async function warnPartial(L, btn){
+  if(L.name && !L.dest){ if(L.why==="wait") return; const p=await dbGet(L.name); if(!p || p.exported) return;
+    for(const t of await triesOf(L.name)) await askPerm(t.root); // 開き直した後は、許可が無いとフォルダを見られない
+    const tw=await folderTwin(p);
+    if(tw==="unknown"){ L.warned=true; btn.textContent="それでも消す"; toast("フォルダの中を確かめられません。同じ写真がフォルダにもあると、一緒に消えるか、フォルダにだけ残る場合があります", 8000); }
+    if(tw==="yes"){ L.warned=true; btn.textContent="フォルダの写真も消す"; toast("フォルダにも同じ写真があります。消すと、フォルダの写真も消えます。二重に見えるだけなら消さずに、設定の「アプリの中の写真をフォルダへ移す」を押すと1枚になります", 8000); }
+    return; }
+  if(L.name || !L.dest) return;
   if((await appCopies(L.dest)).some(c=>c.partial)){ L.warned=true; btn.textContent="完全な写真も消す"; toast("書きかけのファイルです。消すと、アプリの中にある完全な写真も消えます。残すなら消さずに、設定の「アプリの中の写真をフォルダへ移す」を押してください", 8000); } }
 // 「削除」のボタン：同じ写真で2回押したときだけ消す（間に写真が替わったら最初から）
 function armDelete(btn, target, done, warn){ let arm=null, t=0;
   const reset=()=>{ arm=null; clearTimeout(t); btn.textContent="削除"; btn.classList.remove("arm"); };
   btn.onclick=async e=>{ e.stopPropagation(); const L=target(); if(!L) return;
     if(!arm || arm.L!==L){ reset(); const a=arm={L,at:performance.now(),ready:false}; btn.textContent="もう一度で消す"; btn.classList.add("arm"); t=setTimeout(reset,8000);
-      try{ if(warn) await warn(L,btn); }catch(e){ log("写しを確かめられません", e?.name); } a.ready=true; a.at=performance.now(); return; }
+      try{ if(warn) await warn(L,{set textContent(v){ if(arm===a) btn.textContent=v; }}); }catch(e){ log("写しを確かめられません", e?.name); }
+      if(arm===a){ a.ready=true; a.at=performance.now(); clearTimeout(t); t=setTimeout(reset,8000); } return; } // 許可を尋ねる間に時間切れにしない
     if(!arm.ready || performance.now()-arm.at<300) return; // 二度押しの弾みでは消さない
     reset(); btn.disabled=true; try{ if(await removePhoto(L)) await done?.(); } finally { btn.disabled=false; } };
   return reset; }
 /* 撮った直後の帯 */
 let barL=null, barT=0;
-const barReset=armDelete($("#abDel"), ()=>barL);
+const barReset=armDelete($("#abDel"), ()=>barL, null, warnPartial);
 function hideBar(){ barL=null; clearTimeout(barT); barReset(); $("#abar").classList.remove("on"); }
 function showBar(L){ barReset(); barL=L; syncBar(); $("#abar").classList.add("on"); clearTimeout(barT); barT=setTimeout(hideBar,20000); }
 function syncBar(){ const L=barL; if(!L) return; const b=$("#abDir"); b.hidden=true;
@@ -1028,7 +1063,7 @@ const freeUrls=()=>{ purls.forEach(u=>URL.revokeObjectURL(u)); purls=[]; };
 async function openPhotos(){ $("#photosM").classList.add("on"); pathStack=[]; await showPhotos(); }
 $("#photosClose").onclick=()=>{ $("#photosM").classList.remove("on"); freeUrls(); };
 $("#photosSet").onclick=()=>{ $("#photosM").classList.remove("on"); freeUrls(); openSheet("save"); };
-let bigL=null; const bigReset=armDelete($("#pbDel"), ()=>bigL, ()=>{ closeBig(); return showPhotos(); }, (L,b)=>warnPartial(L,{set textContent(v){ if(bigL===L) b.textContent=v; }}));
+let bigL=null; const bigReset=armDelete($("#pbDel"), ()=>bigL, ()=>{ closeBig(); return showPhotos(); }, warnPartial);
 const closeBig=()=>{ bigL=null; bigReset(); $("#pbig").classList.remove("on"); };
 $("#pbig").onclick=closeBig;
 const APPDIR={app:true,name:"アプリの中"}; // フォルダを選んでいるときの「まだ移していない写真」
@@ -1110,13 +1145,14 @@ $("#share").onclick=async()=>{
 };
 let delArm=0;
 // 消せるのは フォルダへ書けた写真（exported）と zip に入れた写真（zipped）。zip は届いたか分からないので、枚数を見せて確かめてから
-let delT=0, delPlan=null;
+let delT=0, delPlan=null, delAt=-1e9;
 const delTargets=async()=>{ const all=await dbAll(); return { dir:all.filter(p=>p.exported), zip:all.filter(p=>!p.exported&&p.zipped) }; };
 $("#del").onclick=async()=>{
+  if(performance.now()-delAt<300) return; // 二度押しの弾みでは消さない（枚数と注意を出してから数える）
   if(Date.now()-delArm>6000 || !delPlan){
     const t=delPlan=await delTargets(), n=t.dir.length+t.zip.length;
     if(!n){ toast("消せる写真はありません（フォルダへ保存したか zip に入れた写真だけ消せます）", 4000); return; }
-    delArm=Date.now(); $("#del").textContent=`もう一度押すと${n}枚を消します（フォルダ ${t.dir.length}・zip ${t.zip.length}）`;
+    delArm=Date.now(); delAt=performance.now(); $("#del").textContent=`もう一度押すと${n}枚を消します（フォルダ ${t.dir.length}・zip ${t.zip.length}）`;
     if(t.zip.length) toast(`zip に入れた ${t.zip.length}枚も消えます。zip を PC などへ移したことを確かめてから、もう一度押してください`, 6000);
     clearTimeout(delT); delT=setTimeout(()=>$("#del").textContent="書き出し済みの写しを消す",6000); return; }
   const t=delPlan; delPlan=null; delArm=0; clearTimeout(delT); $("#del").textContent="書き出し済みの写しを消す";
