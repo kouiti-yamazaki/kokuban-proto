@@ -119,9 +119,9 @@ button{cursor:pointer}
 /* ---------- 設定（6分割）と、その先の画面 ---------- */
 .page{display:none;position:fixed;inset:0;z-index:36;background:var(--c60);flex-direction:column;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-body[data-page=menu] #menu,body[data-page=info] #pgInfo,body[data-page=board] #pgBoard,body[data-page=save] #pgSave,body[data-page=photos] #photosM{display:flex;animation:pagein .2s ease-out}
+body[data-page=menu] #menu,body[data-page=info] #pgInfo,body[data-page=koji] #pgKoji,body[data-page=koji1] #pgKoji1,body[data-page=board] #pgBoard,body[data-page=save] #pgSave,body[data-page=photos] #photosM{display:flex;animation:pagein .2s ease-out}
 @keyframes pagein{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
-#menu{display:none} body[data-page=menu] #menu{display:grid;grid-template:1fr 1fr/repeat(3,1fr);gap:12px;padding:14px}
+#menu{display:none} body[data-page=menu] #menu{display:grid;grid-template:1fr 1fr/repeat(3,minmax(0,1fr));gap:12px;padding:14px}
 #menu button{border:1px solid var(--c30b);background:var(--c30a);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:700;letter-spacing:.06em;transition:transform .1s;min-height:0}
 #menu button:active{transform:scale(.96);background:var(--c30b)}
 #menu svg{width:min(17vh,72px);height:min(17vh,72px);fill:none;stroke:var(--c10);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -130,7 +130,7 @@ body[data-page=menu] #menu,body[data-page=info] #pgInfo,body[data-page=board] #p
 .pbody{flex:1;min-height:0;overflow:auto;padding:4px 16px 18px} .pbody h3:first-child{margin-top:0}
 .split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;overflow:hidden} .split>div{overflow:auto;min-height:0;padding-bottom:12px}
 .split .fixl{display:flex;flex-direction:column;gap:10px;overflow:hidden}
-#mini{display:block;width:100%;flex:1;min-height:0;border-radius:10px}
+#mini,#k1Board{display:block;width:100%;flex:1;min-height:0;border-radius:10px}
 .big{padding:14px;font-size:16px}
 #pgInfo .ver{font-size:26px;font-weight:700;color:var(--c10)}
 
@@ -197,6 +197,19 @@ body.zsel #pnFs{display:flex}
 .bitem .row button{border:1px solid var(--c30b);background:none;border-radius:8px;padding:4px 8px;font-size:12px}
 
 .ver{white-space:nowrap}
+/* 工事の一覧・内容の確認 */
+#menu small{font-size:12px;font-weight:400;opacity:.8;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-6px} #menu small:empty{display:none}
+#kList>button>*{flex:none} #kList{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;align-content:start}
+#kList button{min-height:112px;border:2px solid var(--c30a);background:var(--c30a);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}
+#kList button:active{background:var(--c30b)} #kList .on{border-color:var(--c10)}
+#kList .add{align-items:center;justify-content:center;border-style:dashed;border-color:var(--c10);color:var(--c10);font-size:48px;line-height:1}
+#kList b{font-size:16px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all}
+#kList span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;opacity:.85} #kList .n{margin-top:auto;font-size:18px;font-weight:700;color:var(--c10);opacity:1} .n.old{opacity:.5!important}
+#k1Name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis} .val{font-size:17px;word-break:break-all;min-height:1.4em}
+#k1N{border:0;background:none;padding:0;font-size:32px;font-weight:700;color:var(--c10)} #k1N.old{opacity:.5} #k1N.old::after{content:" ↻"}
+#k1Del.arm{background:var(--c10);color:var(--c60)}
+#pjName{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;max-width:90%;padding:12px 24px;border-radius:14px;background:var(--c60a);color:var(--c10);font-size:22px;font-weight:700;text-align:center;word-break:break-all;opacity:0;transition:opacity .3s;pointer-events:none} #pjName.on{opacity:1}
+#s_ask .btn{width:100%;margin-top:12px} .ren{text-align:center;font-size:18px;font-weight:700;margin:24px 0;word-break:break-all} .ren span{display:block;padding:12px;border-radius:10px;background:var(--c30a)} .ren b{display:block;color:var(--c10);font-size:24px;margin:6px}
 /* 工事情報（縦） */
 #setupM{padding:0;background:var(--c60);align-items:stretch} #setupM .mbox{width:min(560px,100%);border:0;border-radius:0;padding:10px 16px 24px}
 .fld{display:block;margin:8px 0}
@@ -234,7 +247,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 <body>
 <div id="app">
   <div id="view">
-    <div id="stage"><video id="v" playsinline muted></video><canvas id="ov"></canvas><div id="flash"></div><div id="shutter"></div><output id="zoomUi"></output></div>
+    <div id="stage"><video id="v" playsinline muted></video><canvas id="ov"></canvas><div id="flash"></div><div id="shutter"></div><output id="zoomUi"></output><output id="pjName"></output></div>
   </div>
   <nav id="rail">
     <button class="rb" id="openSet" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/><circle cx="12" cy="12" r="6.6"/></svg></button>
@@ -249,7 +262,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 <button id="cover" aria-label="横向きにする"><svg viewBox="0 0 24 24"><rect class="ph" x="8" y="4.5" width="8" height="15" rx="1.6"/><path class="ar" d="M3 9a10 10 0 0 1 4.5-5.2M7.8 7V3.6H4.4"/></svg></button>
 <div class="page" id="menu">
   <button data-go="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/></svg>アプリ情報</button>
-  <button id="openSetup"><svg viewBox="0 0 24 24"><path d="M2.5 18.5c0-1.4 1-2 2.5-2h14c1.5 0 2.5.6 2.5 2zM4.5 16.5V14a7.5 7.5 0 0 1 5-7.1M19.5 16.5V14a7.5 7.5 0 0 0-5-7.1M9.5 12.5V5.5h5v7"/></svg>工事情報</button>
+  <button id="openSetup"><svg viewBox="0 0 24 24"><path d="M2.5 18.5c0-1.4 1-2 2.5-2h14c1.5 0 2.5.6 2.5 2zM4.5 16.5V14a7.5 7.5 0 0 1 5-7.1M19.5 16.5V14a7.5 7.5 0 0 0-5-7.1M9.5 12.5V5.5h5v7"/></svg>工事情報<small id="mKoji"></small></button>
   <button data-go="board"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.2"/><path d="M3 8h18M10 8v9M8 20.5l1.5-3.5M16 20.5L14.5 17"/></svg>黒板の設定</button>
   <button data-go="save"><svg viewBox="0 0 24 24"><path d="M3 7.5V5h6l2 2.5h10V19H3z"/><path d="M12 10v5.5M9.5 13.2l2.5 2.5 2.5-2.5"/></svg>写真の保存</button>
   <button data-go="photos"><svg viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="14.5" height="12" rx="1.2"/><path d="M3 8v11.5h14M6.5 13l4-4 3.5 3.5 2-2 5 5"/></svg>写真一覧</button>
@@ -265,10 +278,17 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
   <div>
     <div class="note">社内記録用の試作です。改ざん検知はありません。公共工事の提出写真（電子小黒板）には使えません。民間工事でも、元請けが改ざん検知付きの電子小黒板を指定する現場があります。</div>
     <div class="note">撮った写真は、選んだフォルダの中の「工事名／撮影日」に1枚ずつ保存します。本体に書けたことを確かめたら、アプリの中の写しは自動で消します。書けなかった写真はアプリの中に残り、次に撮れたときに自動で移します。写真をネットへ送ることはありません（端末側で Google フォトなどのバックアップを入れているフォルダは、そのアプリがネットへ上げることがあります）。</div>
+    <div class="note">工事は「工事情報」で足し、切り替えます。切り替えると、その工事で最後に使った黒板に替わります。保存した黒板の一覧は、工事ごとに分かれています。工事を消すと、その工事の保存した黒板も消えます（写真は残ります）。撮影した枚数は、今フォルダとアプリの中にある写真の数です（薄い字は前に数えた数。押すと数え直します）。工事の名前を変えても、前に撮った写真のフォルダの名前は変わりません。</div>
     <div class="note">保存先には、内部ストレージの直下や Download の直下は選べません。Pictures の中などに新しいフォルダを作って選んでください。</div>
     <div class="note">黒板は、指で動かす・四隅で大きさを変える・タップで書く、ができます。2本指でつまむとズームします。横向きのまま、左右どちらに倒しても撮れます。</div>
     <div class="note" id="costNote">公開ページ（jyouyou.info）では、使い方の改善のため、操作の回数（起動・撮影・保存の方式など）を Google アナリティクスで数えます。写真・黒板に入力した文字・工事名・会社名・ファイル名は送りません。</div>
   </div></div></section>
+<section class="page" id="pgKoji"><div class="phead"><button class="rb back" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>工事情報</h2></div><div class="pbody" id="kList"></div></section>
+<section class="page" id="pgKoji1"><div class="phead"><button class="rb back" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="k1Name"></h2><button class="rb" id="k1Edit" aria-label="書き直す"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/></svg></button></div><div class="pbody split">
+  <div class="fixl"><canvas id="k1Board"></canvas><button class="btn main big" id="k1Use">この工事で撮る</button></div>
+  <div><h3>工期</h3><div class="val" id="k1Term"></div><h3>会社名</h3><div class="val" id="k1Co"></div>
+    <h3>撮影した枚数</h3><button id="k1N" aria-label="数え直す"></button>
+    <div class="btns" style="margin-top:14px"><button class="btn" id="k1Del">削除</button></div></div></div></section>
 <section class="page" id="pgBoard"><div class="phead"><button class="rb back" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>黒板の設定</h2></div><div class="pbody split">
   <div class="fixl"><canvas id="mini"></canvas><button class="btn main big" id="edit2">黒板に書く</button></div>
   <div>
@@ -324,6 +344,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 
 <div class="modal" id="setupM"><div class="mbox">
   <div class="phead" style="padding:0 0 8px"><button class="rb" id="s_later" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>工事情報</h2></div>
+  <div id="s_form">
   <label class="fld"><span>工事名</span><input id="s_name" enterkeyhint="next"></label>
   <div class="two">
     <label class="fld"><span>工期（始め）</span><input id="s_start" type="date"></label>
@@ -332,13 +353,16 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
   <label class="fld"><span>会社名</span><input id="s_company" enterkeyhint="done"></label>
   <div class="fld"><span>写真の保存先</span><button class="btn" id="s_dir" style="width:100%">フォルダを選ぶ</button></div>
   <button class="btn main big" id="s_save" style="width:100%;margin-top:10px">保存</button>
+  </div>
+  <div id="s_ask" hidden><div class="ren"><span id="s_old"></span><b>↓</b><span id="s_new"></span></div>
+    <button class="btn big" id="s_fix">名前を直す</button><button class="btn main big" id="s_other">新しい工事にする</button></div>
 </div></div>
 <div id="toast"></div>
 <div id="done" aria-live="polite"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><path d="M37 62l15 15 31-33"/></svg><b>保存<span id="doneN"></span></b></div>
 
 <script>
 "use strict";
-const APP="KoujiKokubanProto", APPVER="0.1.1", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
+const APP="KoujiKokubanProto", APPVER="0.2.1", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
 const $=s=>document.querySelector(s);
 const log=(...a)=>{ const s=a.join(" "); $("#log").textContent=s+"\n"+$("#log").textContent; console.log("[kb]",s); };
 let toastT=0; const toast=(s,ms=2200)=>{ const t=$("#toast"); t.textContent=s; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),ms); };
@@ -347,27 +371,67 @@ const isPortrait=()=>matchMedia("(orientation: portrait)").matches;
 const jget=(k,d)=>{ try{ return Object.assign({}, d, JSON.parse(localStorage[k]||"{}")); }catch(e){ return {...d}; } };
 
 /* ---------- 黒板の中身と見た目 ---------- */
-// 初期設定（工事名・工期・会社名）。黒板ごとの中身とは別に1つだけ持つ
-const P=jget("kb_project",{name:"",start:"",end:"",company:""});
+const safeName=s=>String(s||"").replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").replace(/^[.\s]+|[.\s]+$/g,"").slice(0,60)||"工事名なし";
+const normName=s=>safeName(s).normalize("NFC").toLowerCase(); // 同じフォルダになる名前か（Android の保存先は大文字・小文字を分けない）
+/* 工事：1件ずつ localStorage の kb_pj:<id> に置く（別タブと同時に使っても、ほかの工事を消さない）。
+   {id,name,start,end,company, dirs:[写真を入れたフォルダ名], n:最後に数えたフォルダの枚数, fields,layout,cur:その工事で最後に使った黒板, used}
+   今の工事 P は、前の版と同じ kb_project に id を付けて書く＝今の工事の id はここだけに置く（中身と食い違わない・v0.1.1 へ戻しても読める） */
+const PJ="kb_pj:"; let pjBad=false; // 読めない工事がある間は、図面の片付けをしない
+const pjGet=id=>{ const t=id&&localStorage[PJ+id]; if(!t) return null; try{ const o=JSON.parse(t); if(o&&o.id===id) return {dirs:[],...o}; }catch(e){} pjBad=true; return null; };
+const pjPut=o=>{ localStorage[PJ+o.id]=JSON.stringify(o); return o; };
+const pjSet=(id,v)=>{ const o=pjGet(id); if(o) pjPut({...o,...v}); };
+const pjAll=()=>Object.keys(localStorage).filter(k=>k.startsWith(PJ)).map(k=>pjGet(k.slice(PJ.length))).filter(Boolean).sort((a,b)=>(b.used||0)-(a.used||0));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const infoOf=o=>({name:o.name||"",start:o.start||"",end:o.end||"",company:o.company||""});
+const P={name:"",start:"",end:"",company:"",...jget("kb_project",{})};
 if(!localStorage.kb_project){ try{ const old=JSON.parse(localStorage.kb_fields||"{}"); if(old.koujimei) P.name=old.koujimei; }catch(e){} } // 以前の版の工事名を引き継ぐ
-const saveProject=()=>{ localStorage.kb_project=JSON.stringify(P); };
+// 起動時の照合：kb_project（前の版で書き換えられたかもしれない）と、工事の一覧をそろえる。元の工事は別の名前で上書きしない
+function pjBoot(){
+  const all=pjAll(), row=pjGet(P.id), filled=P.name||P.start||P.end||P.company, same=all.find(o=>normName(o.name)===normName(P.name));
+  let to=null;
+  if(row && (normName(row.name)===normName(P.name) || !row.name)) to=row;
+  else if(!P.name.trim() && (row||all.length)){ to=row||all[0]; Object.assign(P,infoOf(to)); } // 名前が空・読めない → 一覧の方を使う
+  else if(same) to=same;
+  else if(filled) to={id:P.id&&!localStorage[PJ+P.id]?P.id:newId(),dirs:P.name?[safeName(P.name)]:[],used:Date.now()}; // 移行・前の版で名前を書き換えた
+  if(!to){ delete P.id; return; }
+  P.id=to.id; pjPut({...to,...infoOf(P)}); localStorage.kb_project=JSON.stringify(P);
+}
+try{ pjBoot(); }catch(e){ log("工事の一覧を読めません", e?.name, e?.message); }
+let pSeen=localStorage.kb_project||""; // このタブが最後に見た「今の工事」
+const saveProject=()=>{ const q=jget("kb_project",{}); if(!q.id||q.id===P.id) localStorage.kb_project=pSeen=JSON.stringify(P); /* 別のタブが切り替えた後なら、今の工事は戻さない */ if(P.id) pjSet(P.id,infoOf(P)); };
 // 黒板の中身（作業中の写し）。保存した黒板（kb_boards）から呼び出すとここに入る
 const FIELD_KEYS=["koushu","basho","naiyou","kubun","design","actual","witness"];
 const FIELD_DEF={koushu:"内装工事",basho:"2階 第1会議室",naiyou:"天井ボード張り\n施工状況",kubun:"施工状況写真",design:"",actual:"",witness:""};
-const F={}; { const f0=jget("kb_fields",FIELD_DEF); for(const k of FIELD_KEYS) F[k]=f0[k]??""; F.zumen=f0.zumen||""; F.nfs=f0.nfs||"1"; }
+const F={}, BLANK=()=>Object.fromEntries(FIELD_KEYS.map(k=>[k,""]).concat([["zumen",""],["nfs","1"]]));
+// pid が無い＝前の版で書いた → kb_fields をそのまま使う。前の版のタブが、切り替える前の工事の黒板を書いただけかもしれないので、
+// 工事の行に別の中身があれば、消さずに「保存した黒板」へ足しておく
+const boot0=(()=>{ const o=pjGet(P.id); if(!o?.fields) return null; let f=null; try{ f=JSON.parse(localStorage.kb_fields); }catch(e){}
+  if(!f || typeof f!=="object") return o;
+  if(f.pid) return f.pid===o.id && (f.t||0)>(o.t||0) ? {...o,fields:f,late:true} : o; // 工事の行だけ書けなかった → 後から書いた kb_fields の方を使う
+  const v=(x,k)=>x[k]||(k==="nfs"?"1":""), ks=[...FIELD_KEYS,"zumen","nfs"];
+  if(ks.some(k=>v(o.fields,k)!==v(f,k)) && ks.some(k=>k!=="nfs" && o.fields[k])) try{ const l=JSON.parse(localStorage.kb_boards||"[]");
+    l.push({id:newId(),name:[o.fields.koushu,(o.fields.naiyou||"").split("\n")[0]].filter(Boolean).join("・")||"（名前なし）",fields:o.fields,layout:o.layout||"std",time:Date.now(),pid:o.id}); localStorage.kb_boards=JSON.stringify(l); }catch(e){ log("前の黒板を残せません", e?.name); }
+  return null; })();
+{ const f0=boot0?{...FIELD_DEF,...boot0.fields}:jget("kb_fields",FIELD_DEF); for(const k of FIELD_KEYS) F[k]=f0[k]??""; F.zumen=f0.zumen||""; F.nfs=f0.nfs||"1"; }
 // 備考の文字の倍率（F.nfs。黒板の中身として保存した黒板にも入る。枠に収まるよう自動で縮めるので、大きくしてもはみ出さない）
 const NFS=[["0.7","小"],["1","標準"],["1.35","大"],["1.7","特大"]];
 // 備考に貼る図面：F.zumen は "id:回転" の文字列（例 "z1abc:90"）。画像そのものは IndexedDB「kb-zumen」に置き、localStorage には id だけ
 const ZIMG=new Map(), ZNAME=new Map(); // id → ImageBitmap・元のファイル名
 const zparse=z=>{ const [id,r]=String(z||"").split(":"); return id?{id,rot:(+r||0)%360}:null; };
-const saveFields=()=>{ localStorage.kb_fields=JSON.stringify(F); };
+const saveFields=()=>{ const t=Date.now(); try{ localStorage.kb_fields=JSON.stringify({...F,pid:P.id,t}); }catch(e){ log("黒板の写しを記録できません", e?.name); if(!P.id) keepNg(); } keepWork(t); };
+const keepNg=()=>{ if(!keepBad) toast("黒板を記録できません（端末の空き容量を確かめてください）",4000); keepBad=true; };
+let keepBad=false; // 書けなかった間は、切り替えない・ほかのタブの中身に合わせない
+const keepWork=(t=Date.now())=>{ if(P.id) try{ pjSet(P.id,{fields:{...F},layout:B.layout,cur:curId,t}); keepBad=false; }catch(e){ keepNg(); log("工事の黒板を記録できません", e?.name); } }; // その工事で最後に使った黒板
 function fields(src=F){ const o={koujimei:P.name.trim(), company:P.company.trim()};
   for(const k of FIELD_KEYS) o[k]=String(src[k]||"").replace(/\r\n?/g,"\n").trim(); o.zumen=src.zumen||""; o.nfs=src.nfs||"1"; return o; }
 
 /* 位置と大きさは写真に対する割合（x・y は左上、w は写真の幅に対する黒板の幅）。高さは種類ごとの縦横比で決まる */
 const B=jget("kb_board",{layout:"std",color:"green",alpha:0.15,font:1,date:"wareki",x:0.05,y:0.6,w:0.36});
+if(boot0?.layout) B.layout=boot0.layout;
+let curId=(boot0?boot0.cur:localStorage.kb_cur)||"";
+if(P.id) try{ if(boot0) localStorage.kb_cur=curId; if(!boot0||boot0.late) saveFields(); }catch(e){} // 移行・前の版で書いた黒板を、今の工事の行にも置く
 window.__kb={B,F,P}; // 試験用
-const saveBoard=()=>{ localStorage.kb_board=JSON.stringify(B); };
+const saveBoard=()=>{ try{ localStorage.kb_board=JSON.stringify(B); }catch(e){ log("黒板の見た目を記録できません", e?.name); } };
 
 const LABEL={koujimei:"工事名",koushu:"工　種",basho:"場　所",kubun:"区　分",date:"撮影日",design:"設計寸法",actual:"実測寸法",witness:"立会人",naiyou:"内　容"};
 const LAYOUTS={
@@ -582,7 +646,7 @@ async function orient(){ if(!matchMedia("(pointer:coarse)").matches) return; // 
 $("#cover").onclick=()=>{ orient(); setTimeout(()=>{ if(isPortrait() && !typing()) toast("端末の「自動回転」をオンにして、横に持ってください", 5000); },1200); };
 // 開いたとき・戻ってきたとき：ホーム画面に入れたアプリなら、押さなくても固定できる（全画面は求めない）
 const lockQuiet=()=>{ if(matchMedia("(pointer:coarse)").matches) lockNow(); };
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") lockQuiet(); });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ lockQuiet(); followTab(); if(pjAll().length>1) flashName(); } });
 matchMedia("(orientation: portrait)").addEventListener("change",()=>{ setTimeout(fitStage,150); setTimeout(()=>setZoom(ZOOM),200); });
 
 /* プレビューを映像の縦横比のまま、左の場所いっぱいに置く */
@@ -694,10 +758,11 @@ function matchVideo(bmp, v){
 $("#shot").onclick=async()=>{
   if(busy) return;
   if(!track){ log("カメラが開いていません"); toast("カメラが開いていません"); return; }
+  if(followTab()){ flashName(); return; } // 別のタブで工事が替わっていた → 黒板を替えて見せる。撮るのは次に押したとき
   busy=true; $("#shot").classList.add("busy");
   try{
     const dirOk=dirPerm(true); // 押した瞬間（ユーザーの操作の内）にフォルダの権限を求める
-    const d=new Date(), t0=performance.now(), f=fields(), st={...B}, z=ZOOM, view=viewNow(); // 押した瞬間の黒板（位置・種類・色・中身）・ズーム・画面の向きで固める
+    const d=new Date(), t0=performance.now(), f=fields(), st={...B}, z=ZOOM, view=viewNow(), pj={...P}; // 押した瞬間の黒板（位置・種類・色・中身）・ズーム・画面の向きで固める
     const snap=snapshotPrep();
     let blob=null, how="";
     if (imgCap && photo43){ try{ blob=await imgCap.takePhoto(photo43); how=`takePhoto(4:3 ${photo43.imageWidth}x${photo43.imageHeight})`; }catch(e){ log("4:3 の指定で撮れない→指定なし:", e.name); photo43=null; } }
@@ -707,7 +772,7 @@ $("#shot").onclick=async()=>{
     if (blob) bmp=await createImageBitmap(blob,{imageOrientation:"from-image"});
     else { bmp=await createImageBitmap($("#v")); how="grab"; }
     log(`撮影 ${how} ${bmp.width}x${bmp.height} (${(bmp.width/bmp.height).toFixed(3)}) 遅れ ${Math.round(t1-t0)}ms`);
-    if(await composeSave(matchVideo(bmp,view), d, f, "live", how, st, z, dirOk)) try{ snap.fly(); }catch(e){ log("撮れた合図を出せません（保存はできています）", e?.name); }
+    if(await composeSave(matchVideo(bmp,view), d, f, "live", how, st, z, dirOk, pj)) try{ snap.fly(); }catch(e){ log("撮れた合図を出せません（保存はできています）", e?.name); }
   } catch(e){ saveFailed(e,"撮影"); }
   finally { busy=false; $("#shot").classList.remove("busy"); }
 };
@@ -715,24 +780,25 @@ $("#pick").onclick=()=>$("#file").click();
 $("#file").onchange=async()=>{
   const file=$("#file").files[0]; $("#file").value=""; if(!file) return;
   try{
-  const f=fields(), buf=await file.arrayBuffer(), dt=exifDate(buf), now=new Date();
+  const pj={...P}, f=fields(), buf=await file.arrayBuffer(), dt=exifDate(buf), now=new Date();
   const age = dt ? Math.round((now-dt)/1000) : null;
   log(`純正カメラ ${file.name} ${Math.round(file.size/1024)}KB 撮影日時 ${dt?dt.toLocaleString():"なし"} 経過 ${age??"?"}秒`);
   if (age===null || age<-60 || age>300) log("⚠ 撮影から5分を超える（またはEXIFなし）写真＝本番では受け付けない予定");
   const bmp=await createImageBitmap(new Blob([buf]),{imageOrientation:"from-image"});
   if(bmp.height>bmp.width) log("縦の写真 → 中央を横長 4:3 に切り抜く");
-  if(await composeSave(bmp, dt||now, f, "after", "capture", {...B}, 1, dirPerm(false))) { toast("黒板を合成して保存しました"); try{ shotDone(); }catch(e){ log("撮れた合図を出せません（保存はできています）", e?.name); } }
+  if(await composeSave(bmp, dt||now, f, "after", "capture", {...B}, 1, dirPerm(false), pj)) { toast("黒板を合成して保存しました"); try{ shotDone(); }catch(e){ log("撮れた合図を出せません（保存はできています）", e?.name); } }
   } catch(e){ saveFailed(e,"純正カメラの写真"); }
 };
 
-async function composeSave(bmp, d, f, compose, how, st, z=1, dirOk=Promise.resolve(false)){
+async function composeSave(bmp, d, f, compose, how, st, z=1, dirOk=Promise.resolve(false), pj=P){
   const t0=performance.now();
   // 縦の写真も、下の cropRect で中央から横長 4:3 を切り抜く（写真はいつも横長）
   // 4:3 に中央で切り抜き、ズームの分だけさらに中央を切り抜く（プレビューと同じ計算）→ 決めた大きさに縮める
   const q=cropRect(bmp.width,bmp.height,z), sx=Math.round(q.sx), sy=Math.round(q.sy), sw=Math.round(q.sw), sh=Math.round(q.sh);
   const W=OUT.size ? OUT.size : Math.min(sw, MAXEDGE), H=Math.round(W/ASPECT), qual=(OUT_Q.find(o=>o[0]===OUT.q)||OUT_Q[0])[2];
   log(`写真 ${bmp.width}x${bmp.height} → 切り抜き ${sw}x${sh}（ズーム ${z}×）→ ${W}x${H} 画質 ${qual}${sw<W?"（引き伸ばし）":""}`);
-  let jpeg;
+  let jpeg; const zu=zparse(f.zumen)?.id;
+  if(zu){ await zLoad(zu); if(!ZIMG.has(zu)){ f={...f,zumen:""}; pj={...pj,noZ:true}; } } // 図面が無くなっていたら「図面あり」と書かない
   try{
     const c=new OffscreenCanvas(W,H), x=c.getContext("2d");
     x.imageSmoothingQuality="high"; x.drawImage(bmp,sx,sy,sw,sh,0,0,W,H); bmp.close?.();
@@ -744,20 +810,21 @@ async function composeSave(bmp, d, f, compose, how, st, z=1, dirOk=Promise.resol
   try{ // 先にアプリの中へ（フォルダへ書けなくても失わない）。ここで失敗したら必ず知らせる（黙って失わない）
     const have=new Set((await dbAll()).concat(RECENT).map(p=>p.name)); // フォルダへ移した直近の写真の名前も使わない
     for(let i=1; have.has(name); i++) name=fileName(new Date(d.getTime()+i));
-    rec={name, time:d.getTime(), exported:false, project:f.koujimei, blob:new Blob([jpeg],{type:"image/jpeg"})};
+    rec={name, time:d.getTime(), exported:false, project:f.koujimei, pid:pj.id, blob:new Blob([jpeg],{type:"image/jpeg"})};
     await dbPut(rec);
   }catch(e){ saveFailed(e,"アプリの中"); refresh().catch(()=>{}); return false; }
   log(`保存 ${name} ${W}x${H} ${Math.round(jpeg.length/1024)}KB 合成 ${Math.round(performance.now()-t0)}ms (${compose}/${how})`);
+  try{ const o=pjGet(pj.id), d1=safeName(f.koujimei); if(o && !o.dirs.includes(d1)) pjSet(o.id,{dirs:[...o.dirs,d1]}); }catch(e){ log("工事のフォルダ名を記録できません", e?.name); }
   persistOnce();
   // ここから先（フォルダへ1枚ずつ）は待たない＝次をすぐ撮れる。書けなければ知らせて、一覧の印に枚数を出す
   const L={name, time:rec.time, blob:rec.blob, dest:null, why:dirH?"wait":""}; RECENT.push(L); if(RECENT.length>5) RECENT.shift();
-  finishShot(L, dirOk, {how:compose, size:OUT.size?String(OUT.size):"orig", q:OUT.q, layout:st.layout, zoom:Math.min(4,Math.max(1,Math.round(z))), zumen:zparse(f.zumen)?"1":"0"}).catch(e=>log("保存の後の処理に失敗", e?.name, e?.message));
+  finishShot(L, dirOk, {how:compose, size:OUT.size?String(OUT.size):"orig", q:OUT.q, layout:st.layout, zoom:Math.min(4,Math.max(1,Math.round(z))), zumen:zparse(f.zumen)?"1":"0"}, pj).catch(e=>log("保存の後の処理に失敗", e?.name, e?.message));
   return true;
 }
 let noDirSaid=false; // 保存先が無いことは、開くたびに最初の1枚だけ知らせる
-async function finishShot(L, dirOk, ev){
-  let r=null; const root=dirH, say=(m="")=>{ if(late) m=m?`工期の外の日付です。${m}`:"工期の外の日付です"; if(m) toast(m, 4000); }; // 知らせは1つの文にまとめる（別々に出すと消し合う）
-  const late=ev.how==="live" && outOfPeriod(new Date(L.time)); let told=false;
+async function finishShot(L, dirOk, ev, pj){
+  let r=null; const root=dirH, say=(m="")=>{ m=[late&&"工期の外の日付です",pj.noZ&&"図面が見つかりません（図面なしで撮りました）",m].filter(Boolean).join("。"); if(m) toast(m, 4000); }; // 知らせは1つの文にまとめる（別々に出すと消し合う）
+  const late=ev.how==="live" && outOfPeriod(new Date(L.time), pj); let told=false;
   if(root){ if(!(await dirOk)){ L.why="perm"; told=true; say("フォルダに保存していません（アプリの中にあります）"); } else { r=await storeOne(L.name, root).catch(e=>{ log("フォルダへ移せません", e?.name, e?.message); return "ng"; }); L.why= r==="ng"?"ng":""; } }
   else if(window.showDirectoryPicker && !noDirSaid){ noDirSaid=told=true; say("保存先のフォルダが未設定です"); }
   if(r==="ng"){ replay($("#stage"),"ng"); navigator.vibrate?.([60,80,60]); told=true; say("フォルダに保存できませんでした（アプリの中には残っています）"); gaTrack("kokuban_err",{kind:"dir"}); }
@@ -862,7 +929,7 @@ let thumbUrl=null;
 const RECENT=[];
 const recentAll=async()=>{ const m=new Map((await dbAll()).map(p=>[p.name,p])); RECENT.forEach(L=>{ if(!m.has(L.name)) m.set(L.name,L); }); return [...m.values()].sort((a,b)=>a.time-b.time); };
 async function refresh(){ const app=await dbAll(), all=await recentAll();
-  const zc=app.filter(p=>!p.exported&&p.zipped).length, ec=app.filter(p=>p.exported).length, un=app.length-zc-ec;
+  const zc=canPick()?0:app.filter(p=>!p.exported&&p.zipped).length, ec=app.filter(p=>p.exported).length, un=app.length-zc-ec;
   $("#count").textContent=`アプリの中 ${app.length}枚（未保存 ${un}${zc?`・zip済み ${zc}`:""}${ec?`・保存済みの写し ${ec}`:""}）`;
   $("#nbadge").textContent=un; $("#nbadge").hidden=!un; // まだ本体のフォルダに入っていない枚数
   if(thumbUrl) URL.revokeObjectURL(thumbUrl); thumbUrl=null;
@@ -871,10 +938,10 @@ async function refresh(){ const app=await dbAll(), all=await recentAll();
 
 /* ---------- 保存先のフォルダ（File System Access。Android の Chrome 132 以降） ---------- */
 let dirH=null;
+const canPick=()=>!!window.showDirectoryPicker; // フォルダを選べる端末では zip を使わない（前の版で zip に入れた写真も、まだ保存していない写真として扱う）
 document.querySelectorAll(".ver").forEach(e=>e.textContent="版 "+APPVER); // いま動いている版（開き直しても古いままか見分けられるように）
 const hdbP=new Promise((ok,ng)=>{ const r=indexedDB.open("kb-dir",1); r.onupgradeneeded=()=>r.result.createObjectStore("h"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); });
 const hdb=async(mode,fn)=>{ const db=await hdbP; return new Promise((ok,ng)=>{ const t=db.transaction("h",mode), r=fn(t.objectStore("h")); t.oncomplete=()=>ok(r&&r.result); t.onerror=ev=>ng(txErr(t,ev)); t.onabort=()=>ng(abortErr(t)); }); };
-const safeName=s=>String(s||"").replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").replace(/^[.\s]+|[.\s]+$/g,"").slice(0,60)||"工事名なし";
 const ymd=t=>{ const d=new Date(t), z=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`; };
 // 権限を確かめる。ask=true はユーザーの操作の内で呼ぶ（Android では権限が残らないため、開くたびに求める）
 function dirPerm(ask){ if(!dirH) return Promise.resolve(false);
@@ -933,10 +1000,10 @@ const storeOne=(name, root)=>withLock(async()=>{
 let flushing=false;
 async function flushToDir(withZip){
   const root=dirH, out={n:0,ng:0,left:0}; if(!root || flushing) return out; flushing=true;
-  try{ for(const {name} of (await dbAll()).filter(p=>!p.exported&&(withZip||!p.zipped)).sort((a,b)=>a.time-b.time)){
+  try{ for(const {name} of (await dbAll()).filter(p=>!p.exported&&(withZip||canPick()||!p.zipped)).sort((a,b)=>a.time-b.time)){
       if(dirH!==root || out.ng>=3) break; // 保存先が変わった・続けて書けない
       const r=await storeOne(name, root); if(r==="ok") out.n++; else if(r==="ng") out.ng++; }
-    if(out.ng) out.left=(await dbAll()).filter(p=>!p.exported&&(withZip||!p.zipped)).length;
+    if(out.ng) out.left=(await dbAll()).filter(p=>!p.exported&&(withZip||canPick()||!p.zipped)).length;
   } finally { flushing=false; }
   if(out.n||out.ng){ log(`フォルダへ移した ${out.n}枚・失敗 ${out.ng}枚`); await refresh(); }
   return out; }
@@ -1013,10 +1080,10 @@ function armDelete(btn, target, done, warn){ let arm=null, t=0;
     if(!arm.ready || performance.now()-arm.at<300) return; // 二度押しの弾みでは消さない
     reset(); btn.disabled=true; try{ if(await removePhoto(L)) await done?.(); } finally { btn.disabled=false; } };
   return reset; }
-function syncDir(){ const t= dirH ? `フォルダ：${dirH.name}（変える）` : "フォルダを選ぶ"; $("#pickDir").textContent=t; $("#s_dir").textContent=t; $("#toDir").disabled=!dirH;
+function syncDir(){ const t= dirH ? `フォルダ：${dirH.name}（変える）` : "フォルダを選ぶ"; $("#pickDir").textContent=t; $("#s_dir").textContent=t; $("#toDir").disabled=!dirH; $("#zip").hidden=canPick();
   if(!window.showDirectoryPicker){ $("#pickDir").disabled=$("#s_dir").disabled=true; $("#s_dir").textContent=$("#pickDir").textContent="この端末の Chrome では選べません"; } }
 async function chooseDir(){
-  try{ const h=await showDirectoryPicker({id:"kokuban",mode:"readwrite",startIn:"pictures"}); dirH=h; await hdb("readwrite",s=>s.put(h,"root"));
+  try{ const h=await showDirectoryPicker({id:"kokuban",mode:"readwrite",startIn:"pictures"}); dirH=h; await hdb("readwrite",s=>s.put(h,"root")); for(const o of pjAll()) pjSet(o.id,{n:undefined}); // 枚数は新しい保存先で数え直す
     log("保存先のフォルダ:", h.name); toast(`保存先：${h.name}`); syncDir(); }
   catch(e){ if(e.name!=="AbortError"){ log("フォルダを選べません", e.name, e.message); toast("このフォルダは選べません。Pictures の中などに新しいフォルダを作って選んでください"); } return; }
   const r=await flushToDir(false); // 選ぶ前に撮った分も本体へ
@@ -1087,23 +1154,28 @@ async function zipStore(files){ // 圧縮しない zip（STORE）
   const parts=[], cent=[]; let off=0;
   for(const f of files){ const data=new Uint8Array(await f.blob.arrayBuffer()), name=new TextEncoder().encode(f.name), crc=crc32(data);
     const h=new DataView(new ArrayBuffer(30)); h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint32(14,crc,true); h.setUint32(18,data.length,true); h.setUint32(22,data.length,true); h.setUint16(26,name.length,true);
-    parts.push(h.buffer,name,data);
+    parts.push(h.buffer,name,f.blob);
     const c=new DataView(new ArrayBuffer(46)); c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint32(16,crc,true); c.setUint32(20,data.length,true); c.setUint32(24,data.length,true); c.setUint16(28,name.length,true); c.setUint32(42,off,true);
     cent.push(c.buffer,name); off+=30+name.length+data.length; }
   const csize=cent.reduce((a,b)=>a+b.byteLength,0), e=new DataView(new ArrayBuffer(22));
   e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csize,true); e.setUint32(16,off,true);
   return new Blob([...parts,...cent,e.buffer],{type:"application/zip"}); }
 // zip は「書き出し済み」にしない：ダウンロードが届いたかをページから確かめられないため、zipped の印だけ付ける。
-// 新しい写真が無いときは、前に zip した（フォルダ未保存の）写真をもう一度 zip する＝ダウンロードに失敗したときのやり直し
+// 1回に1つ：同じ工事の写真だけ・100枚かつ100MBまで（多いとメモリが足りなくなるため）。残りがあれば、もう一度押すと続きを作る。
+// 新しい写真が無いときは、前に zip した（フォルダ未保存の）写真を頭から順にもう一度 zip する＝ダウンロードに失敗したときのやり直し
+let zipAt="";
 $("#zip").onclick=async()=>{
-  const rest=(await dbAll()).filter(p=>!p.exported).sort((a,b)=>a.time-b.time);
-  let all=rest.filter(p=>!p.zipped);
-  if(!all.length && rest.length){ all=rest; toast(`前に zip した ${all.length}枚をもう一度 zip にします`, 4000); }
-  if(!all.length){ log("未書き出しの写真はありません"); toast("未書き出しの写真はありません"); return; }
+  const key=p=>safeName(p.project)+"\u0000"+p.name, rest=(await dbAll()).filter(p=>!p.exported).sort((a,b)=>key(a)<key(b)?-1:1);
+  let todo=rest.filter(p=>!p.zipped); const again=!todo.length && rest.length>0;
+  if(again){ todo=rest.filter(p=>key(p)>zipAt); if(!todo.length) todo=rest; }
+  if(!todo.length){ log("未書き出しの写真はありません"); toast("未書き出しの写真はありません"); return; }
+  const all=[]; let size=0; for(const p of todo){ if(all.length && (all.length>=100 || size+p.blob.size>1e8 || safeName(p.project)!==safeName(all[0].project))) break; all.push(p); size+=p.blob.size; }
+  const left=todo.length-all.length;
   let z; try{ z=await zipStore(all); }catch(e){ log("zip を作れません", e?.name, e?.message); toast("zip を作れませんでした（写真はアプリの中に残っています）", 5000); return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(z); a.download=`kokuban_${all[0].name.slice(0,15)}_${all.length}.zip`; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   try{ for(const {name} of all) await withLock(async()=>{ const p=await dbGet(name); if(p && !p.zipped){ p.zipped=true; await dbPut(p); } }); /* 作っている間に消した・移した写真を書き戻さない */ }catch(e){ log("zip済みの印を付けられません", e.name); }
+  zipAt=again&&left?key(all.at(-1)):""; toast(`${again?"前に zip した ":""}${all.length}枚を zip にしました（${all[0].project||"工事名なし"}${left?`・残り ${left}枚`:""}）`, 4000);
   log(`zip ${all.length}枚 ${Math.round(z.size/1048576*10)/10}MB を保存`); gaTrack("kokuban_export",{fmt:"zip",n:all.length}); refresh();
 };
 $("#share").onclick=async()=>{
@@ -1116,13 +1188,13 @@ $("#share").onclick=async()=>{
 let delArm=0;
 // 消せるのは フォルダへ書けた写真（exported）と zip に入れた写真（zipped）。zip は届いたか分からないので、枚数を見せて確かめてから
 let delT=0, delPlan=null, delAt=-1e9;
-const delTargets=async()=>{ const all=await dbAll(); return { dir:all.filter(p=>p.exported), zip:all.filter(p=>!p.exported&&p.zipped) }; };
+const delTargets=async()=>{ const all=await dbAll(); return { dir:all.filter(p=>p.exported), zip:canPick()?[]:all.filter(p=>!p.exported&&p.zipped) }; };
 $("#del").onclick=async()=>{
   if(performance.now()-delAt<300) return; // 二度押しの弾みでは消さない（枚数と注意を出してから数える）
   if(Date.now()-delArm>6000 || !delPlan){
     const t=delPlan=await delTargets(), n=t.dir.length+t.zip.length;
-    if(!n){ toast("消せる写真はありません（フォルダへ保存したか zip に入れた写真だけ消せます）", 4000); return; }
-    delArm=Date.now(); delAt=performance.now(); $("#del").textContent=`もう一度押すと${n}枚を消します（フォルダ ${t.dir.length}・zip ${t.zip.length}）`;
+    if(!n){ toast("消せる写真はありません", 4000); return; }
+    delArm=Date.now(); delAt=performance.now(); $("#del").textContent=`もう一度押すと${n}枚を消します${canPick()?"":`（フォルダ ${t.dir.length}・zip ${t.zip.length}）`}`;
     if(t.zip.length) toast(`zip に入れた ${t.zip.length}枚も消えます。zip を PC などへ移したことを確かめてから、もう一度押してください`, 6000);
     clearTimeout(delT); delT=setTimeout(()=>$("#del").textContent="書き出し済みの写しを消す",6000); return; }
   const t=delPlan; delPlan=null; delArm=0; clearTimeout(delT); $("#del").textContent="書き出し済みの写しを消す";
@@ -1137,6 +1209,7 @@ let page="", from="";
 function go(p, back=""){ if(page==="photos" && p!=="photos"){ closeBig(); freeUrls(); showGen++; }
   page=p; from=back; document.body.dataset.page=p; navSoon();
   if(p==="board"){ syncLook(); requestAnimationFrame(()=>{ paintMini(); paintCards(); }); }
+  kojiGen++; swSeq++; if(p==="menu") $("#mKoji").textContent=P.id?P.name:""; if(p==="koji") showKoji(); if(p==="koji1") showKoji1();
   if(p==="save") refresh(); if(p==="photos"){ pathStack=[]; showPhotos(); } }
 function goBack(){
   navSoon();
@@ -1145,12 +1218,13 @@ function goBack(){
   if($("#setupM").classList.contains("on")) return $("#s_later").click();
   if(document.body.classList.contains("editing")) return sel ? selectField(null) : closeEditor();
   if(page==="photos" && pathStack.length){ pathStack.pop(); return showPhotos(); }
+  if(page==="koji1") return go("koji","menu");
   if(from==="editor") return openEditor();
   if(page) go(from||""); }
 /* 端末の「戻る」：開いている深さ（level）と履歴の深さ（depth）をそろえる。
    ⚠ 履歴を足すのは、ユーザーが押した直後だけ。押さずに（popstate の中などで）足すと、Chrome は「戻る」でその履歴を飛ばし、アプリの外へ出てしまう */
 const isOn=id=>$(id).classList.contains("on");
-const level=()=>(page ? 1+(from?1:0)+(page==="photos"?pathStack.length:0) : 0)+(document.body.classList.contains("editing")?1:0)+(sel?1:0)+["#setupM","#listM","#pbig"].filter(isOn).length;
+const level=()=>(page ? 1+(from?1:0)+(page==="photos"?pathStack.length:0)+(page==="koji1"?1:0) : 0)+(document.body.classList.contains("editing")?1:0)+(sel?1:0)+["#setupM","#listM","#pbig"].filter(isOn).length;
 let depth=history.state?.kb||0, going=false, navT=0;
 const navSoon=()=>{ clearTimeout(navT); navT=setTimeout(navSync,0); };
 function navSync(){ if(going) return; const n=level();
@@ -1169,12 +1243,12 @@ $("#edLook").onclick=()=>{ selectField(null); document.body.classList.remove("ed
 /* ---------- 黒板に書く画面 ---------- */
 async function tryLock(o){ try{ await screen.orientation.lock(o); log("向きを固定:",o); return true; }catch(e){ log("向きを固定できません:",o,e.name); return e.name==="AbortError"; } } // AbortError＝すぐ後の別の固定に替わっただけ
 async function openEditor(){
-  go(""); document.body.classList.add("editing"); navSoon(); selectField(null); syncBoardName();
+  followTab(); go(""); document.body.classList.add("editing"); navSoon(); selectField(null); syncBoardName();
   orient(); // だめなら端末を回してもらう
   setTimeout(paintEditor,60); setTimeout(paintEditor,400);
 }
 async function closeEditor(){
-  selectField(null); document.activeElement?.blur?.(); document.body.classList.remove("editing"); navSoon(); orient(); setTimeout(fitStage,250);
+  selectField(null); document.activeElement?.blur?.(); document.body.classList.remove("editing"); if(followTab()) flashName(); navSoon(); orient(); setTimeout(fitStage,250);
 }
 $("#edit").onclick=openEditor; $("#edit2").onclick=openEditor; $("#editDone").onclick=closeEditor;
 
@@ -1205,7 +1279,7 @@ $("#epv").addEventListener("click",e=>{
   const h=hits.find(h=>px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h);
   if(!h){ if(sel) selectField(null); return; }
   if(h.k==="date"){ return; }
-  if(h.k==="koujimei"){ openSetup(); return; }
+  if(h.k==="koujimei"){ openSetup(P.id); return; }
   selectField(h.k);
 });
 function selectField(k){
@@ -1226,12 +1300,19 @@ if(window.visualViewport){ const vv=visualViewport, fit=()=>{ const ed=$("#edito
 addEventListener("resize",()=>{ paintEditor(); if(page==="board") requestAnimationFrame(()=>{ paintMini(); paintCards(); }); });
 
 /* ---------- 保存した黒板（新規・上書き・一覧） ---------- */
-let BOARDS=[]; try{ BOARDS=JSON.parse(localStorage.kb_boards||"[]"); }catch(e){}
-let curId=localStorage.kb_cur||"";
-const saveBoards=()=>{ localStorage.kb_boards=JSON.stringify(BOARDS); localStorage.kb_cur=curId; window.__kb.BOARDS=BOARDS; };
+// 保存した黒板は1つの配列に置き、pid＝作った工事 で分ける（2026-12-28 オーナー決定：工事ごと）。画面に出す・呼び出す・上書きするのは今の工事の分だけ。
+// pid が無い＝前の版か、工事を作る前に保存した分 → 起動時と、最初の工事を作ったときに、今の工事の分にする。別のタブで足した分を消さないよう、変える前に必ず読み直す。読めないときは元の文字列を退避してから使う
+const readBoards=()=>{ const t=localStorage.kb_boards||"[]"; try{ const a=JSON.parse(t); if(Array.isArray(a)) return a; }catch(e){} try{ localStorage.kb_boards_bad=t; }catch(e){} return []; };
+let BOARDS=readBoards();
+const mine=b=>!b.pid || b.pid===P.id;
+function adoptBoards(){ if(!P.id) return; const l=readBoards(); if(l.some(b=>!b.pid)) try{ l.forEach(b=>{ b.pid||=P.id; }); localStorage.kb_boards=JSON.stringify(l); }catch(e){ log("保存した黒板の工事を記録できません", e?.name); } BOARDS=l; }
+adoptBoards();
+const saveCur=()=>{ try{ localStorage.kb_cur=curId; }catch(e){} keepWork(); };
+const saveBoards=id=>{ try{ localStorage.kb_boards=JSON.stringify(BOARDS); }catch(e){ log("黒板を保存できません", e?.name); BOARDS=readBoards(); toast("保存できませんでした（端末の空き容量を確かめてください）",4000); return false; }
+  curId=id; saveCur(); window.__kb.BOARDS=BOARDS; return true; };
 window.__kb.BOARDS=BOARDS;
 const autoName=()=>[F.koushu,(F.naiyou||"").split("\n")[0]].filter(Boolean).join("・")||"（名前なし）";
-const curBoard=()=>BOARDS.find(b=>b.id===curId);
+const curBoard=()=>BOARDS.find(b=>b.id===curId && mine(b));
 const fv=(o,k)=>k==="nfs"?(o[k]||"1"):(o[k]||"");
 const same=b=>b && b.layout===B.layout && FIELD_KEYS.concat("zumen","nfs").every(k=>fv(b.fields,k)===fv(F,k));
 function syncBoardName(){ const b=curBoard();
@@ -1250,23 +1331,23 @@ function boardFx(kind){
   }else{ add("shine"); add("stamp","上書き"); }
   navigator.vibrate?.(kind==="new"?[30,60,30]:40);
 }
-$("#bNew").onclick=()=>{ const b={id:Date.now().toString(36),name:autoName(),fields:{...F},layout:B.layout,time:Date.now()};
-  BOARDS.push(b); curId=b.id; saveBoards(); syncBoardName(); boardFx("new"); toast("新しい黒板として保存しました"); gaTrack("kokuban_board",{action:"new"}); };
-$("#bSave").onclick=()=>{ const b=curBoard(); if(!b){ $("#bNew").onclick(); return; }
-  Object.assign(b,{name:autoName(),fields:{...F},layout:B.layout,time:Date.now()}); saveBoards(); syncBoardName(); boardFx("save"); toast("上書き保存しました"); gaTrack("kokuban_board",{action:"save"}); };
+$("#bNew").onclick=()=>{ const b={id:newId(),name:autoName(),fields:{...F},layout:B.layout,time:Date.now(),pid:P.id};
+  BOARDS=readBoards(); BOARDS.push(b); if(!saveBoards(b.id)) return; syncBoardName(); boardFx("new"); toast("新しい黒板として保存しました"); gaTrack("kokuban_board",{action:"new"}); };
+$("#bSave").onclick=()=>{ BOARDS=readBoards(); const b=curBoard(); if(!b){ $("#bNew").onclick(); return; }
+  Object.assign(b,{name:autoName(),fields:{...F},layout:B.layout,time:Date.now(),pid:P.id}); if(!saveBoards(b.id)) return; syncBoardName(); boardFx("save"); toast("上書き保存しました"); gaTrack("kokuban_board",{action:"save"}); };
 function loadBoard(b){ for(const k of FIELD_KEYS) F[k]=b.fields[k]||""; F.zumen=b.fields.zumen||""; F.nfs=b.fields.nfs||"1"; B.layout=b.layout||"std"; curId=b.id; syncNfs();
-  clampBoard(); saveFields(); saveBoard(); saveBoards(); syncLook(); paint(); paintEditor(); syncBoardName(); }
+  clampBoard(); saveFields(); saveBoard(); saveCur(); syncLook(); paint(); paintEditor(); syncBoardName(); }
 function openList(){
-  const el=$("#blist");
-  if(!BOARDS.length){ el.innerHTML='<button class="btn big">＋</button>'; el.firstChild.onclick=()=>{ $("#listM").classList.remove("on"); $("#bNew").onclick(); }; }
-  else el.innerHTML=BOARDS.slice().reverse().map(b=>`<div class="bitem${b.id===curId?" on":""}" data-id="${b.id}"><canvas></canvas><div class="row"><span>${b.name.replace(/[<&]/g,"")}</span><button class="del">削除</button></div></div>`).join("");
+  const el=$("#blist"); BOARDS=readBoards(); const list=BOARDS.filter(mine);
+  if(!list.length){ el.innerHTML='<button class="btn big">＋</button>'; el.firstChild.onclick=()=>{ $("#listM").classList.remove("on"); $("#bNew").onclick(); }; }
+  else el.innerHTML=list.reverse().map(b=>`<div class="bitem${b.id===curId?" on":""}" data-id="${b.id}"><canvas></canvas><div class="row"><span>${b.name.replace(/[<&]/g,"")}</span><button class="del">削除</button></div></div>`).join("");
   $("#listM").classList.add("on");
   el.querySelectorAll(".bitem").forEach(it=>{ const b=BOARDS.find(x=>x.id===it.dataset.id);
     sample(it.querySelector("canvas"),{...B,layout:b.layout},fields(b.fields));
     it.onclick=e=>{ if(e.target.classList.contains("del")) return; loadBoard(b); $("#listM").classList.remove("on"); toast("呼び出しました"); gaTrack("kokuban_board",{action:"load"}); };
     const del=it.querySelector(".del"); let arm=0;
     del.onclick=()=>{ if(Date.now()-arm>3000){ arm=Date.now(); del.textContent="もう一度で削除"; return; }
-      BOARDS=BOARDS.filter(x=>x.id!==b.id); if(curId===b.id) curId=""; saveBoards(); syncBoardName(); openList(); zGc(); gaTrack("kokuban_board",{action:"del"}); };
+      BOARDS=readBoards().filter(x=>x.id!==b.id); if(!saveBoards(curId===b.id?"":curId)) return; syncBoardName(); openList(); zGc(); gaTrack("kokuban_board",{action:"del"}); };
   });
 }
 $("#bList").onclick=openList; $("#listClose").onclick=()=>$("#listM").classList.remove("on");
@@ -1280,9 +1361,12 @@ async function zLoad(id){ if(!id||ZIMG.has(id)) return;
     ZIMG.set(id, await createImageBitmap(rec.blob)); ZNAME.set(id, rec.name||""); }catch(e){ log("図面を読めません", e.name); } }
 async function zLoadAll(){ const ids=new Set([F.zumen,...BOARDS.map(b=>b.fields.zumen)].map(z=>zparse(z)?.id).filter(Boolean));
   await Promise.all([...ids].map(zLoad)); paint(); paintEditor(); }
-const zRefs=()=>new Set([F.zumen,...BOARDS.map(b=>b.fields.zumen)].map(z=>zparse(z)?.id).filter(Boolean));
-async function zGc(){ try{ const used=zRefs(), keys=await ztx("readonly",s=>s.getAllKeys());
-  const gone=(keys||[]).filter(k=>!used.has(k)); if(!gone.length) return;
+// 使っている図面：いまの黒板・保存した黒板・全部の工事の最後の黒板。別のタブの分も入るよう localStorage から集める。読めないものがあれば null＝片付けない
+function zRefs(){ pjBad=false; const rows=pjAll(); if(pjBad || localStorage.kb_boards_bad) return null;
+  return new Set([F.zumen,jget("kb_fields",{}).zumen,...BOARDS.concat(readBoards()).map(b=>b.fields?.zumen),...rows.map(o=>o.fields?.zumen)].map(z=>zparse(z)?.id).filter(Boolean)); }
+const zFresh=id=>Date.now()-parseInt(id.slice(1),36)<864e5; // 貼ったばかり（1日以内）は残す：別のタブで貼っている途中かもしれない
+async function zGc(){ try{ const keys=await ztx("readonly",s=>s.getAllKeys()), used=zRefs(); if(!used) return;
+  const gone=(keys||[]).filter(k=>!used.has(k) && !zFresh(k)); if(!gone.length) return;
   await ztx("readwrite",s=>{ gone.forEach(k=>s.delete(k)); }); gone.forEach(k=>{ ZIMG.get(k)?.close?.(); ZIMG.delete(k); ZNAME.delete(k); }); log("使っていない図面を消しました", gone.length); }catch(e){ log("図面の片付けに失敗", e.name); } }
 $("#pnFs").insertAdjacentHTML("beforeend",NFS.map(([v,n])=>`<button data-v="${v}">${n}</button>`).join(""));
 function syncNfs(){ $("#pnFs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===(F.nfs||"1"))); }
@@ -1291,7 +1375,7 @@ syncNfs();
 function syncZ(){ const z=zparse(F.zumen); $("#zRot").disabled=$("#zDel").disabled=!z;
   $("#zName").textContent= z ? (ZNAME.get(z.id)||"図面") : (B.layout==="std"?"":"標準の黒板だけ"); }
 function setZ(z){ F.zumen=z; saveFields(); syncZ(); paint(); paintEditor(); syncBoardName(); }
-$("#zFile").onchange=async e=>{ const file=e.target.files?.[0]; e.target.value=""; if(!file) return;
+$("#zFile").onchange=async e=>{ const file=e.target.files?.[0]; e.target.value=""; if(!file) return; const pid=P.id;
   try{ const MAX=1600, b0=await createImageBitmap(file,{imageOrientation:"from-image"}), k=Math.min(1,MAX/Math.max(b0.width,b0.height));
     const tw=Math.max(1,Math.round(b0.width*k)), th=Math.max(1,Math.round(b0.height*k)); b0.close?.();
     // 読む時点で縮める（12MP の写真でもメモリを食わない）。EXIF の向きは画素に反映
@@ -1301,27 +1385,134 @@ $("#zFile").onchange=async e=>{ const file=e.target.files?.[0]; e.target.value="
     const blob=await c.convertToBlob({type:"image/jpeg",quality:0.9}), id="z"+Date.now().toString(36), name=file.name.replace(/[\u0000-\u001f]/g,"").slice(0,120);
     await ztx("readwrite",s=>{ s.put({id,name,blob,time:Date.now()}); });
     ZIMG.set(id, await createImageBitmap(blob)); ZNAME.set(id,name); persistOnce();
+    if(P.id!==pid){ log("工事が替わったので図面を貼りません"); return; }
     const old=F.zumen; setZ(id+":0"); log(`図面を貼りました ${c.width}x${c.height} ${Math.round(blob.size/1024)}KB`);
     if(B.layout!=="std") toast("図面は「標準」の黒板に描かれます"); else toast("図面を貼りました");
     if(old) zGc();
   }catch(err){ log("図面を読めません", err.name, err.message); toast("この画像は読めませんでした"); } };
 $("#zRot").onclick=()=>{ const z=zparse(F.zumen); if(z) setZ(z.id+":"+((z.rot+90)%360)); };
 $("#zDel").onclick=()=>{ if(!F.zumen) return; setZ(""); zGc(); toast("図面を外しました"); };
-Object.assign(window.__kb,{RECENT,go,zoomTo,moveAll,removePhoto,triesOf,openSpot,flushToDir,storeOne,dbAll,dbPut,setDir:h=>{ dirH=h; syncDir(); }}); window.__kb.ZIMG=ZIMG; window.__kb.zoom=()=>({z:ZOOM,max:maxZoom(),srcW});
+Object.assign(window.__kb,{RECENT,go,zoomTo,moveAll,removePhoto,triesOf,openSpot,flushToDir,storeOne,dbAll,dbGet,dbDel,dbPut,switchTo:id=>switchTo(id),keep:v=>{ keepBad=v; },edit:v=>{ Object.assign(F,v); saveFields(); paint(); },setDir:h=>{ dirH=h; syncDir(); }}); window.__kb.ZIMG=ZIMG; window.__kb.zoom=()=>({z:ZOOM,max:maxZoom(),srcW});
 
-/* ---------- 初期設定 ---------- */
-function openSetup(){ $("#s_name").value=P.name; $("#s_start").value=P.start; $("#s_end").value=P.end; $("#s_company").value=P.company; $("#setupM").classList.add("on"); document.body.classList.add("setup"); navSoon(); orient(); }
-function closeSetup(){ document.activeElement?.blur?.(); $("#setupM").classList.remove("on"); document.body.classList.remove("setup"); navSoon(); orient(); }
-function readSetup(){ const a=$("#s_start").value, b=$("#s_end").value; if(a && b && a>b){ toast("工期の始めと終わりが逆です"); return false; }
-  P.name=$("#s_name").value.trim(); P.start=a; P.end=b; P.company=$("#s_company").value.trim(); saveProject(); paint(); paintEditor(); return true; }
-$("#s_save").onclick=()=>{ if(!readSetup()) return; closeSetup(); toast("保存しました"); gaTrack("kokuban_setup"); };
-$("#s_later").onclick=()=>{ if($("#s_name").value.trim()!==P.name || $("#s_start").value!==P.start || $("#s_end").value!==P.end || $("#s_company").value.trim()!==P.company) { // 書いたものは、戻っても捨てない。工期が逆なら工期だけ前の値のまま、ほかは保存して閉じる
-      const bad=$("#s_start").value && $("#s_end").value && $("#s_start").value>$("#s_end").value;
-      if(bad){ $("#s_start").value=P.start; $("#s_end").value=P.end; }
-      $("#s_save").onclick(); if(bad) toast("工期の始めと終わりが逆です（工期は変えていません）", 4000); return; }
-  localStorage.kb_setup_later="1"; closeSetup(); };
-$("#openSetup").onclick=openSetup;
-function outOfPeriod(d){ const z=n=>String(n).padStart(2,"0"), day=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+/* ---------- 工事（一覧・内容の確認・切り替え・入力） ---------- */
+let nameT=0; function flashName(){ if(!P.id) return; const o=$("#pjName"); o.textContent=P.name||"工事名なし"; o.classList.add("on"); clearTimeout(nameT); nameT=setTimeout(()=>o.classList.remove("on"),1800); } // 知らせ（toast）とは別に出す
+// 工事 o を、このタブの今の工事にする（書き込みはしない）
+function takeProject(o){ for(const k of Object.keys(P)) delete P[k]; Object.assign(P,infoOf(o),{id:o.id});
+  Object.assign(F,BLANK(),o.fields||{}); if(o.layout) B.layout=o.layout; curId=o.cur||""; BOARDS=readBoards();
+  clampBoard(); syncNfs(); syncZ(); syncLook(); paint(); paintEditor(); syncBoardName(); }
+// 切り替え。前の工事の黒板は変えるたびに書いてあるので、ここでは書かない（別のタブが後から書いた分を古い中身で消さない）。
+// 書く順は 新しい工事の黒板 → 最後に kb_project（途中で止まっても、開き直すと前の工事のまま）
+let swSeq=0;
+async function switchTo(id){
+  if(id===P.id) return true; const seq=++swSeq; let o=pjGet(id); if(!o) return false;
+  if(keepBad) keepWork(); if(keepBad){ toast("切り替えられませんでした（端末の空き容量を確かめてください）",4000); return false; }
+  const z=zparse(o.fields?.zumen)?.id; if(z) await zLoad(z); // 図面を読み終えてから替える（直後に撮っても描かれるように）
+  o=pjGet(id); if(!o || seq!==swSeq) return false; // 待つ間に別の工事を選んだ・戻った
+  try{ pjPut(o={...o,used:Date.now()});
+    const put=(k,v)=>localStorage.setItem(k,v), s=JSON.stringify({...infoOf(o),id});
+    put("kb_fields",JSON.stringify({...BLANK(),...(o.fields||{}),pid:id})); put("kb_cur",o.cur||""); put("kb_board",JSON.stringify({...B,layout:o.layout||B.layout})); put("kb_project",s); pSeen=s;
+  }catch(e){ log("工事を切り替えられません", e?.name); try{ saveFields(); saveBoard(); saveCur(); }catch(_){} toast("切り替えられませんでした"); return false; }
+  takeProject(o); saveBoard(); log("工事を切り替えた"); return true; }
+// 別のタブで工事が替わった・同じ工事の黒板が書き換わったら合わせる。書いている途中・撮影の処理中は触らない（終わってから合わせる）。替えたら true
+const workOf=o=>JSON.stringify([...FIELD_KEYS,"zumen","nfs"].map(k=>o.fields?.[k]||(k==="nfs"?"1":"")).concat(o.layout||B.layout,o.cur||""));
+function followTab(){ if(busy || sel || drag || keepBad || ["editing","setup"].some(c=>document.body.classList.contains(c))) return false;
+  const s=localStorage.kb_project||""; let q=null; try{ q=JSON.parse(s); }catch(e){} const o=q?.id && pjGet(q.id); if(!o) return false; // id が無い＝前の版のタブ。次に開いたときに照合する
+  if(s===pSeen && (!o.fields || workOf(o)===workOf({fields:F,layout:B.layout,cur:curId}))) return false;
+  pSeen=s; takeProject({...o,...infoOf(q)}); zLoadAll(); if(page==="koji") showKoji(); if(page==="koji1") showKoji1(); if(page==="menu") $("#mKoji").textContent=P.name; return true; }
+addEventListener("storage",e=>{ if((e.key==="kb_project"||e.key===PJ+P.id) && followTab() && !page) flashName(); });
+
+/* 撮影した枚数＝今ある写真：フォルダの「工事名／撮影日」と、アプリの中のまだ移していない写真（名前で重複を除く）。
+   アプリの中 → フォルダの順に読む（逆だと、移している途中の写真が抜ける）。確かめられないときは前に数えた枚数を薄く出す */
+let kojiGen=0;
+const myDirs=(o,all)=>{ const others=new Set(all.filter(x=>x.id!==o.id).map(x=>normName(x.name))), seen=new Set(); // 名前を変える前のフォルダも数える。ほかの工事が今使っている名前は、その工事の分
+  return [safeName(o.name),...o.dirs].filter(d=>{ const k=normName(d); if(others.has(k)||seen.has(k)) return false; seen.add(k); return true; }); };
+async function countOf(id, gen){
+  const all=pjAll(), o=all.find(x=>x.id===id); if(!o) return null;
+  const dirs=myDirs(o,all), keys=new Set(dirs.map(normName));
+  const names=new Set((await dbAll()).filter(p=>!(p.exported&&dirH) && (p.pid?p.pid===id:keys.has(normName(p.project)))).map(p=>p.name)), app=names.size;
+  if(!dirH) return {n:app,sure:true};
+  const old={n:(o.n||0)+app,sure:false};
+  try{ if(await dirH.queryPermission({mode:"readwrite"})!=="granted") return old;
+    const root=dirH, seen=[]; let n=0; const none=e=>{ if(e.name==="NotFoundError") return null; throw e; };
+    for(const d of dirs){ const h=await root.getDirectoryHandle(d).catch(none); if(!h) continue;
+      if((await Promise.all(seen.map(x=>x.isSameEntry(h)))).includes(true)) continue; seen.push(h);
+      for await(const day of h.values()) if(day.kind==="directory"){ if(gen!==kojiGen) return null;
+        for await(const f of day.keys()) if(MINE.test(f)){ n++; names.delete(f); } } }
+    if(root!==dirH) return old;
+    pjSet(id,{n}); return {n:n+names.size,sure:true};
+  }catch(e){ log("枚数を数えられません", e?.name); return old; } }
+const showN=(el,r)=>{ el.textContent=`${r.n}枚`; el.classList.toggle("old",!r.sure); };
+const day=s=>s?s.replace(/-/g,"/"):"", term=o=>o.start||o.end?`${day(o.start)} 〜 ${day(o.end)}`:"";
+async function showKoji(){ const gen=kojiGen, el=$("#kList"); el.innerHTML='<button class="add" id="kNew" aria-label="新しい工事">＋</button>'; $("#kNew").onclick=()=>openSetup(null);
+  const list=pjAll().sort((a,b)=>(b.id===P.id)-(a.id===P.id)), ns=[];
+  for(const o of list){ const b=document.createElement("button"); b.dataset.id=o.id; b.classList.toggle("on",o.id===P.id);
+    const add=(t,x,c)=>{ const e=document.createElement(t); e.textContent=x; if(c) e.className=c; b.append(e); return e; };
+    add("b",o.name||"工事名なし"); if(term(o)) add("span",term(o)); if(o.company) add("span",o.company); const n=add("span",o.n?`${o.n}枚`:"","n old"); ns.push([o.id,n]);
+    b.onclick=()=>{ kId=o.id; go("koji1","menu"); }; el.append(b); }
+  for(const [id,n] of ns){ const r=await countOf(id,gen).catch(()=>null); if(gen!==kojiGen) return; if(r) showN(n,r); } }
+let kId=""; const kDel={arm:0,t:0};
+const kDelReset=()=>{ kDel.arm=0; clearTimeout(kDel.t); $("#k1Del").textContent="削除"; $("#k1Del").classList.remove("arm"); };
+async function showKoji1(){ const gen=kojiGen, id=kId, o=pjGet(id); if(!o) return go("koji","menu"); kDelReset();
+  $("#k1Name").textContent=o.name||"工事名なし"; $("#k1Term").textContent=term(o)||"—"; $("#k1Co").textContent=o.company||"—"; $("#k1Del").hidden=id===P.id;
+  $("#k1N").textContent=o.n?`${o.n}枚`:"…"; $("#k1N").classList.add("old");
+  const board=()=>{ if(gen===kojiGen) sample($("#k1Board"),{...B,layout:o.layout||B.layout},{...fields({...BLANK(),...o.fields}),koujimei:o.name,company:o.company}); };
+  requestAnimationFrame(board); const z=zparse(o.fields?.zumen)?.id; if(z && !ZIMG.has(z)) zLoad(z).then(board);
+  const r=await countOf(id,gen).catch(()=>null); if(r && gen===kojiGen) showN($("#k1N"),r); }
+$("#k1N").onclick=async()=>{ if(!$("#k1N").classList.contains("old") || !dirH) return; await dirPerm(true); if(page==="koji1"){ kojiGen++; showKoji1(); } };
+$("#k1Use").onclick=async()=>{ if(await switchTo(kId)){ go(""); flashName(); } };
+$("#k1Edit").onclick=()=>openSetup(kId);
+// 消えるのは工事の設定と、その工事の保存した黒板（写真は残る）。黒板があれば1回目で数を見せる。今の工事は消せない
+const boardsOf=id=>readBoards().filter(b=>b.pid===id).length;
+$("#k1Del").onclick=()=>{ const n=performance.now(); if(!kDel.arm){ kDel.arm=n; const nb=boardsOf(kId); $("#k1Del").textContent="もう一度で消す"+(nb?`（保存した黒板 ${nb}枚も）`:""); $("#k1Del").classList.add("arm"); kDel.t=setTimeout(kDelReset,5000); return; }
+  if(n-kDel.arm<300) return; kDelReset(); if(kId===P.id || kId===jget("kb_project",{}).id) return; localStorage.removeItem(PJ+kId);
+  if(boardsOf(kId)) try{ const l=readBoards().filter(b=>b.pid!==kId); localStorage.kb_boards=JSON.stringify(l); BOARDS=l; }catch(e){ log("工事の黒板を消せません", e?.name); }
+  go("koji","menu"); zGc(); toast("工事を消しました（写真は残っています）"); };
+$("#openSetup").onclick=()=>go("koji","menu");
+
+/* 入力（縦）。edP.id＝書き直している工事（null なら新規）。P が別の工事に替わっても、開いたときの工事へ保存する */
+let edP={id:null,fresh:false}; // org＝「フォルダを選ぶ」で先に書く前の値（「戻る」でやめたときに戻す）
+function openSetup(id){ selectField(null); /* 前の工事の文字が入力欄に残らないように */ const o=pjGet(id); edP={id:o?o.id:null,fresh:!o,org:null}; const v=o?infoOf(o):{name:"",start:"",end:"",company:""};
+  $("#s_name").value=v.name; $("#s_start").value=v.start; $("#s_end").value=v.end; $("#s_company").value=v.company; ask(false);
+  $("#setupM").classList.add("on"); document.body.classList.add("setup"); navSoon(); orient(); }
+function closeSetup(){ document.activeElement?.blur?.(); ask(false); $("#setupM").classList.remove("on"); document.body.classList.remove("setup"); if(followTab()) flashName(); navSoon(); orient(); if(page==="koji"||page==="koji1") go(page,"menu"); }
+const ask=on=>{ $("#s_ask").hidden=!on; $("#s_form").hidden=on; }, asking=()=>!$("#s_ask").hidden;
+const formVal=()=>({name:$("#s_name").value.trim(),start:$("#s_start").value,end:$("#s_end").value,company:$("#s_company").value.trim()});
+const hasWork=o=>FIELD_KEYS.concat("zumen").some(k=>o.fields?.[k]) || boardsOf(o.id)>0;
+const badTerm=v=>!!(v.start && v.end && v.start>v.end);
+const dupOf=(name,id)=>pjAll().find(o=>o.id!==id && normName(o.name)===normName(name));
+// 新しい工事を足す。黒板は空欄から（前の工事の場所・内容で撮らないように）。工事が1件も無いときだけ、いま書いてある黒板を引き継いで今の工事にする
+function addProject(v){ const id=newId(), first=!pjAll().length && !P.id, eg=FIELD_KEYS.every(k=>F[k]===FIELD_DEF[k]) && !F.zumen;
+  const o=pjPut({id,...v,dirs:[],used:Date.now(),fields:first&&!eg?{...F}:BLANK(),layout:B.layout,cur:first?curId:""});
+  if(first){ takeProject(o); saveFields(); saveCur(); saveProject(); adoptBoards(); syncBoardName(); } return id; }
+function putProject(id,v){ if(id===P.id){ Object.assign(P,v); saveProject(); paint(); paintEditor(); } else pjSet(id,v); }
+const saveNg=e=>{ log("工事を保存できません", e?.name); toast("保存できませんでした",4000); };
+// 書いたものを確かめて保存する。back＝「戻る」で閉じるとき（止めずに、だめな所だけ前の値にする）。true＝閉じてよい
+async function commitSetup(back, how=""){
+  const v=formVal(), o=pjGet(edP.id), old=o?infoOf(o):null; let note="";
+  const undo=t=>{ if(edP.org) try{ putProject(edP.id,edP.org); }catch(e){ saveNg(e); return true; } toast(t,4000); return true; }; // 名前の変更をやめた → 工期・会社名も元のまま（次の現場の工期・会社名を元の工事に入れない）
+  if(!old && !(v.name||v.start||v.end||v.company)){ if(!back){ $("#s_name").focus(); return false; } if(!pjAll().length) localStorage.kb_setup_later="1"; return true; }
+  if(old && !edP.fresh && Object.keys(old).every(k=>old[k]===v[k])) return true;
+  if(!v.name && !back){ $("#s_name").focus(); return false; }
+  if(badTerm(v)){ if(!back){ toast("工期の始めと終わりが逆です"); return false; } v.start=old?.start||""; v.end=old?.end||""; note="工期の始めと終わりが逆です（工期は変えていません）"; }
+  if(!v.name && old){ if(old.name && !edP.fresh) return undo("変えていません"); v.name=old.name; } // 名前を消したまま戻った
+  const d=(!old || normName(v.name)!==normName(old.name)) && dupOf(v.name,edP.id); // 名前を変えていなければ見ない
+  if(d){ if(!back){ toast("同じ名前の工事があります"); return false; } if(!old){ toast("同じ名前の工事があるので、作っていません",4000); return true; } return undo("同じ名前の工事があります（変えていません）"); }
+  // 写真・黒板の中身・保存した黒板がある工事の名前を変えたとき：書き間違いを直すのか、次の現場なのかを選んでもらう
+  if(old && normName(v.name)!==normName(old.name) && !how){
+    if(asking()) return undo("変えていません"); // 選ばずに戻った
+    else if(o.dirs.length || (!edP.fresh && old.name && hasWork(o))){ $("#s_old").textContent=old.name||"工事名なし"; $("#s_new").textContent=v.name; document.activeElement?.blur?.(); ask(true); return false; } }
+  if((!old || how==="other") && pjAll().some(x=>x.dirs.some(d=>normName(d)===normName(v.name)))) note="前に撮った写真と同じフォルダに入ります";
+  let to=null;
+  try{ if(!old || how==="other"){ const none=!pjAll().length; if(how==="other" && edP.org) putProject(edP.id,edP.org); /* 「フォルダを選ぶ」で先に書いた分を、元の工事から戻す */ to=addProject(v); if(back && !none && page==="koji"){ kId=to; go("koji1","menu"); } } else putProject(edP.id,v); }catch(e){ saveNg(e); return !!back; }
+  if(!back && (to || edP.fresh)){ to=to||edP.id; if(!(await switchTo(to))) return true; go(""); flashName(); if(note) toast(note,4000); } // 作った工事でそのまま撮る
+  else toast(note||"保存しました", note?4000:2200);
+  gaTrack("kokuban_setup"); return true; }
+let saving=false; const commit=async(back,how)=>{ if(saving) return; saving=true; try{ if(await commitSetup(back,how)) closeSetup(); } finally { saving=false; } };
+$("#s_save").onclick=()=>commit(false); $("#s_fix").onclick=()=>commit(false,"fix"); $("#s_other").onclick=()=>commit(false,"other"); $("#s_later").onclick=()=>commit(true);
+$("#s_dir").onclick=()=>{ const v=formVal(), o=pjGet(edP.id); // 選ぶ画面へ移る間に入力が消えないよう、先に覚える（名前の変更は「保存」で確かめる）
+  try{ if(!badTerm(v)){ if(o){ if(normName(v.name)===normName(o.name)||edP.fresh){ if(!edP.fresh) edP.org||=infoOf(o); putProject(o.id,{...v,name:o.name}); } } /* 名前を変えている間は書かない：次の現場の工期を元の工事に入れないため */ else if(v.name && !dupOf(v.name,null)) edP.id=addProject(v); } }catch(e){ saveNg(e); }
+  chooseDir(); };
+function outOfPeriod(d, P){ const z=n=>String(n).padStart(2,"0"), day=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
   if((P.start && day<P.start) || (P.end && day>P.end)){ log(`工期外 ${day}（${P.start}〜${P.end}）`); return true; } return false; }
 
 /* ---------- 音声入力：端末の中で認識できればそれを使う。できないときは、ユーザーが同意したときだけネットの認識（声が Google のサーバーへ送られる）を使う ---------- */
@@ -1374,7 +1565,7 @@ $("#pnMic").onclick=async()=>{
   else rec=new NSR(); // ネットの認識（同意済み）
   rec.lang="ja-JP"; rec.interimResults=false; rec.continuous=false; log("音声入力の方式:", local?"端末の中":"ネット"); gaTrack("kokuban_voice",{voice:local?"local":"net"});
   const t=$("#pnText"), a=t.selectionStart??t.value.length, b=t.selectionEnd??t.value.length;
-  rec.onresult=e=>{ const said=Array.from(e.results).map(r=>r[0].transcript).join(""); t.value=t.value.slice(0,a)+said+t.value.slice(b);
+  rec.onresult=e=>{ if(rec!==me) return; const said=Array.from(e.results).map(r=>r[0].transcript).join(""); t.value=t.value.slice(0,a)+said+t.value.slice(b);
     t.dispatchEvent(new Event("input")); t.setSelectionRange(a+said.length,a+said.length); };
   rec.onerror=e=>{ log("音声入力のエラー", e.error); if(e.error!=="no-speech" && e.error!=="aborted") gaTrack("kokuban_err",{kind:"voice"}); note.textContent= e.error==="no-speech" ? "声が聞き取れませんでした。" : e.error==="network" ? "ネットにつながらないため止めました。" : e.error==="not-allowed" ? "マイクの使用が許可されていません。" : "音声入力を止めました（"+e.error+"）"; };
   const me=rec; rec.onend=()=>{ if(rec===me){ rec=null; chime(false); } $("#pnMic").classList.remove("on"); };
@@ -1391,7 +1582,7 @@ function sample(canvas,st,f=fields()){ const r=canvas.getBoundingClientRect(); i
   stripes(x,W,H); const ar=arOf(st), bh=H*0.88, bw=Math.min(W*0.92,bh/ar); renderBoard(x,(W-bw)/2,(H-bw*ar)/2,bw,st,f,new Date()); }
 function paintMini(){ if(page==="board") sample($("#mini"),B); }
 function paintCards(){ document.querySelectorAll(".card").forEach(c=>sample(c.querySelector("canvas"),{...B,layout:c.dataset.k})); }
-function setLook(k,v){ B[k]=v; clampBoard(); saveBoard(); syncLook(); paint(); if(k!=="alpha") paintCards(); if(k==="layout") syncBoardName(); }
+function setLook(k,v){ B[k]=v; clampBoard(); saveBoard(); if(k==="layout") keepWork(); syncLook(); paint(); if(k!=="alpha") paintCards(); if(k==="layout") syncBoardName(); }
 function clampBoard(){ const s=$("#stage").getBoundingClientRect(), a=s.width&&s.height? s.width/s.height : 4/3;
   B.w=Math.min(B.w,1,1/(arOf(B)*a)); B.x=Math.max(0,Math.min(1-B.w,B.x)); B.y=Math.max(0,Math.min(1-B.w*arOf(B)*a,B.y)); }
 $("#layouts").innerHTML=Object.entries(LAYOUTS).map(([k,L])=>`<button class="card" data-k="${k}"><canvas></canvas>${L.name}</button>`).join("");
@@ -1422,9 +1613,9 @@ setInterval(()=>{ if(!drag) paint(); },30000); // 日付が変わったときの
 
 log(`UA ${navigator.userAgent}`);
 log(`安全な接続=${isSecureContext}`);
-syncLook(); fitStage(); startCam(); wake(); refresh(); checkMic(); zLoadAll();
+syncLook(); fitStage(); startCam(); wake(); refresh(); checkMic(); zLoadAll(); setTimeout(zGc,10000);
 setTimeout(()=>gaTrack("kokuban_open",{standalone:matchMedia("(display-mode: standalone)").matches?"1":"0", has_dir:dirH?"1":"0", sr:srState==="available"?"local":netOn()?"net":"none"}),2000);
-if(!P.name && !P.company && !localStorage.kb_setup_later) openSetup(); else lockQuiet(); // 初めて開いたとき
+if(!P.id && !localStorage.kb_setup_later) openSetup(null); else { lockQuiet(); if(pjAll().length>1) flashName(); } // 初めて開いたとき
 navSoon();
 if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").then(()=>log("オフラインの準備：登録済み")).catch(e=>log("オフラインの準備に失敗:", e.message));
 </script>
