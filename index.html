@@ -125,7 +125,8 @@ button{cursor:pointer}
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body[data-page=menu] #menu,body[data-page=info] #pgInfo,body[data-page=koji] #pgKoji,body[data-page=koji1] #pgKoji1,body[data-page=board] #pgBoard,body[data-page=save] #pgSave,body[data-page=photos] #photosM{display:flex;animation:pagein .2s ease-out}
 @keyframes pagein{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
-#menu{display:none} body[data-page=menu] #menu{display:grid;grid-template:1fr 1fr/repeat(3,minmax(0,1fr));gap:12px;padding:14px}
+#menu{display:none} body[data-page=menu] #menu{display:grid;grid-template:minmax(0,1fr) minmax(0,1fr) auto/repeat(3,minmax(0,1fr));gap:12px;
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 #menu button{border:1px solid var(--c30b);background:var(--c30a);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:700;letter-spacing:.06em;transition:transform .1s;min-height:0}
 #menu button:active{transform:scale(.96);background:var(--c30b)}
 #menu svg{width:min(17vh,72px);height:min(17vh,72px);fill:none;stroke:var(--c10);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -203,6 +204,31 @@ body.zsel #pnFs{display:flex}
 .ver{white-space:nowrap}
 /* 工事の一覧・内容の確認 */
 #menu small{font-size:12px;font-weight:400;opacity:.8;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-6px} #menu small:empty{display:none}
+/* メニューの下の「写真台帳を作る」 */
+#mLedger { grid-column: 1 / -1; height: 64px; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 16px; border: 1.5px solid var(--c10); border-radius: 18px; background: var(--c30a); color: var(--c30); text-decoration: none; transition: transform .1s; -webkit-tap-highlight-color: transparent; }
+#mLedger span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#mLedger b { font-size: 17px; line-height: 1.35; font-weight: 700; letter-spacing: .06em; }
+#menu #mLedger small { margin: 0; max-width: 100%; font-size: 12px; line-height: 1.4; opacity: .85; }
+#menu #mLedger svg { flex: none; width: 38px; height: 38px; stroke-width: 1.7; }
+#menu #mLedger svg.ext { width: 26px; height: 26px; stroke-width: 2; }
+#mLedger:focus-visible { outline: 3px solid var(--c30); outline-offset: 2px; }
+#mLedger:not(.off):active { transform: scale(.98); background: var(--c10); color: var(--c60); }
+#menu #mLedger:not(.off):active svg { stroke: var(--c60); }
+#mLedger.off { border-style: dashed; border-color: var(--c30b); background: transparent; }
+#mLedger.off b { opacity: .75; }
+#menu #mLedger.off svg { stroke: var(--c30); opacity: .55; }
+@media (max-height: 350px) { #mLedger { height: 52px; } #menu #mLedger svg { width: 32px; height: 32px; } }
+/* 低い画面では、6マスのアイコンを少し小さくして文字の余裕を残す */
+@media (max-height: 420px) { #menu button { gap: 6px; } #menu button svg { width: 13vh; height: 13vh; } #menu small { margin-top: -3px; } }
+/* 初めて押したときの案内 */
+#ledgerGuide { box-sizing: border-box; width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 24px); overflow: auto; margin: auto; padding: 22px 24px; border: 1px solid var(--c30b); border-radius: 18px; background: var(--c60); color: var(--c30); }
+#ledgerGuide::backdrop { background: rgba(0, 0, 0, .6); }
+#ledgerGuide h2 { margin: 0 0 10px; font-size: 19px; line-height: 1.4; }
+#ledgerGuide p { margin: 0 0 10px; font-size: 15px; line-height: 1.7; }
+#ledgerGuide div { display: flex; gap: 12px; margin-top: 16px; }
+#ledgerGuide button, #ledgerGuide a { flex: 1; box-sizing: border-box; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--c30b); border-radius: 14px; background: var(--c30a); color: var(--c30); font-size: 16px; font-weight: 700; text-decoration: none; }
+#ledgerGuide a { background: var(--c10); border-color: var(--c10); color: var(--c60); }
+#ledgerGuide button:focus-visible, #ledgerGuide a:focus-visible { outline: 3px solid var(--c30); outline-offset: 2px; }
 #kList>button>*{flex:none} #kList{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;align-content:start}
 #kList button{min-height:112px;border:2px solid var(--c30a);background:var(--c30a);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}
 #kList button:active{background:var(--c30b)} #kList .on{border-color:var(--c10)}
@@ -271,7 +297,19 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
   <button data-go="save"><svg viewBox="0 0 24 24"><path d="M3 7.5V5h6l2 2.5h10V19H3z"/><path d="M12 10v5.5M9.5 13.2l2.5 2.5 2.5-2.5"/></svg>写真の保存</button>
   <button data-go="photos"><svg viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="14.5" height="12" rx="1.2"/><path d="M3 8v11.5h14M6.5 13l4-4 3.5 3.5 2-2 5 5"/></svg>写真一覧</button>
   <button id="mShot"><svg viewBox="0 0 24 24"><path d="M3.5 8h4l2-2.8h5L16.500 8h4v11h-17z"/><circle cx="12" cy="13.2" r="3.4"/></svg>撮影</button>
+  <a id="mLedger" href="https://jyouyou.info/shashin/" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2.2"/><path d="M7.2 5.3h4.3v3.2H7.2zM7.2 10.4h4.3v3.2H7.2zM7.2 15.5h4.3v3.2H7.2zM14.3 6.9H17M14.3 12H17M14.3 17.1H17"/></svg>
+    <span><b>写真台帳を作る</b><small id="mLedgerSub">パソコンでの作業がおすすめ</small></span>
+    <svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+  </a>
 </div>
+<dialog id="ledgerGuide" aria-labelledby="ledgerGuideT">
+  <h2 id="ledgerGuideT">写真は自動では移りません</h2>
+  <p>工事写真台帳ジェネレーターを開きます。開いたら、写真の保存先フォルダの「工事名／撮影日」から、写真を選んでください。</p>
+  <p>まだフォルダに入れていない写真は、先に「写真の保存」で<span id="ledgerGuideHow">フォルダへ移して</span>ください。</p>
+  <p>パソコンで作るときは、先に写真をパソコンへ移してください。</p>
+  <div><button type="button" id="ledgerGuideNo">やめる</button><a id="ledgerGuideGo" href="https://jyouyou.info/shashin/" target="_blank" rel="noopener">台帳を開く</a></div>
+</dialog>
 <section class="page" id="pgInfo"><div class="phead"><button class="rb back" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>アプリ情報</h2></div><div class="pbody split">
   <div>
     <h3>コクバンショット<br>工事黒板カメラ</h3><div class="ver"></div>
@@ -366,7 +404,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 
 <script>
 "use strict";
-const APP="コクバンショット", APP_EN="KOKUBAN SHOT" /* EXIF の Software は ASCII だけ */, APPVER="0.2.3", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
+const APP="コクバンショット", APP_EN="KOKUBAN SHOT" /* EXIF の Software は ASCII だけ */, APPVER="0.2.5", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
 const $=s=>document.querySelector(s);
 const log=(...a)=>{ const s=a.join(" "); $("#log").textContent=s+"\n"+$("#log").textContent; console.log("[kb]",s); };
 let toastT=0; const toast=(s,ms=2200)=>{ const t=$("#toast"); t.textContent=s; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),ms); };
@@ -1212,12 +1250,14 @@ $("#del").onclick=async()=>{
    page：""＝撮影／menu＝設定（6分割）／info・board・save・photos。from＝戻る先。端末の「戻る」でも1つ前へ戻る（アプリを閉じない） */
 let page="", from="";
 function go(p, back=""){ if(page==="photos" && p!=="photos"){ closeBig(); freeUrls(); showGen++; }
+  if($("#ledgerGuide").open) $("#ledgerGuide").close();
   page=p; from=back; document.body.dataset.page=p; navSoon();
   if(p==="board"){ syncLook(); requestAnimationFrame(()=>{ paintMini(); paintCards(); }); }
   kojiGen++; swSeq++; if(p==="menu") $("#mKoji").textContent=P.id?P.name:""; if(p==="koji") showKoji(); if(p==="koji1") showKoji1();
   if(p==="save") refresh(); if(p==="photos"){ pathStack=[]; showPhotos(); } }
 function goBack(){
   navSoon();
+  if($("#ledgerGuide").open) return $("#ledgerGuide").close();
   if($("#pbig").classList.contains("on")) return closeBig();
   if($("#listM").classList.contains("on")) return $("#listM").classList.remove("on");
   if($("#setupM").classList.contains("on")) return $("#s_later").click();
@@ -1229,7 +1269,7 @@ function goBack(){
 /* 端末の「戻る」：開いている深さ（level）と履歴の深さ（depth）をそろえる。
    ⚠ 履歴を足すのは、ユーザーが押した直後だけ。押さずに（popstate の中などで）足すと、Chrome は「戻る」でその履歴を飛ばし、アプリの外へ出てしまう */
 const isOn=id=>$(id).classList.contains("on");
-const level=()=>(page ? 1+(from?1:0)+(page==="photos"?pathStack.length:0)+(page==="koji1"?1:0) : 0)+(document.body.classList.contains("editing")?1:0)+(sel?1:0)+["#setupM","#listM","#pbig"].filter(isOn).length;
+const level=()=>(page ? 1+(from?1:0)+(page==="photos"?pathStack.length:0)+(page==="koji1"?1:0) : 0)+(document.body.classList.contains("editing")?1:0)+(sel?1:0)+["#setupM","#listM","#pbig"].filter(isOn).length+($("#ledgerGuide").open?1:0);
 let depth=history.state?.kb||0, going=false, navT=0;
 const navSoon=()=>{ clearTimeout(navT); navT=setTimeout(navSync,0); };
 function navSync(){ if(going) return; const n=level();
@@ -1243,6 +1283,36 @@ addEventListener("keydown",e=>{ if(e.key==="Escape" && level()) goBack(); });
 document.querySelectorAll(".back").forEach(b=>b.onclick=goBack);
 $("#openSet").onclick=()=>{ go("menu"); orient(); }; $("#thumb").onclick=()=>{ go("photos"); orient(); }; $("#mShot").onclick=()=>go("");
 document.querySelectorAll("#menu [data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go,"menu"));
+// 写真台帳ボタン（写真は渡さず、ページを開くだけ。試験用ページにも /shashin/ は無いので、アドレスは jyouyou.info まで書く）：初めて押したときだけ案内を出す。ネットにつながっていないときは開かず、理由を出す
+(() => {
+  const KEY = "kb-ledger-guide-seen";
+  const a = document.getElementById("mLedger"), sub = document.getElementById("mLedgerSub");
+  const dlg = document.getElementById("ledgerGuide"), go = document.getElementById("ledgerGuideGo");
+  const normal = sub.textContent;
+  if (!canPick()) document.getElementById("ledgerGuideHow").textContent = " zip にして"; // フォルダを選べない端末
+  let seen = false;
+  try { seen = localStorage.getItem(KEY) === "1"; } catch (e) {}
+  const sync = () => {
+    const off = !navigator.onLine;
+    a.classList.toggle("off", off);
+    if (off) { a.setAttribute("aria-disabled", "true"); if (dlg.open) dlg.close(); }
+    else a.removeAttribute("aria-disabled");
+    sub.textContent = off ? "ネットにつながると開けます" : normal;
+  };
+  a.addEventListener("click", e => {
+    if (!navigator.onLine) { e.preventDefault(); sync(); return; }
+    if (!seen && dlg.showModal) { e.preventDefault(); dlg.showModal(); }
+  });
+  // 「台帳を開く」を押したら、次からは案内を出さない。「やめる」のときは次も出す
+  go.addEventListener("click", () => {
+    seen = true;
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+    dlg.close();
+  });
+  document.getElementById("ledgerGuideNo").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("close", navSoon); // 端末の「戻る」・Esc でブラウザが閉じたときも、履歴の深さを合わせる
+  addEventListener("online", sync); addEventListener("offline", sync); sync();
+})();
 $("#edLook").onclick=()=>{ selectField(null); document.body.classList.remove("editing"); go("board","editor"); orient(); };
 
 /* ---------- 黒板に書く画面 ---------- */
