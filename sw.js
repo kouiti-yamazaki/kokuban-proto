@@ -1,7 +1,8 @@
-// オフラインで開くための service worker（試作）
+// オフラインで開くための service worker
 // 中身を直したら VERSION を上げる → 新しい版を入れて、古いキャッシュを消す
-const VERSION = "kb-proto-0.2.1"; // index.html の APPVER と合わせる（smoke で確かめる）
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
+const VERSION = "kb-proto-0.2.3"; // index.html の APPVER と合わせる（smoke で確かめる）
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png",
+  "./icon-maskable-192.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.ico"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

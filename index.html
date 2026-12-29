@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#1B2A2E">
-<title>工事黒板カメラ（試作）</title>
+<title>コクバンショット｜工事黒板カメラ</title>
+<meta name="description" content="黒板を重ねて、そのまま撮影。工事ごとに自動でフォルダ分けする現場用カメラ。">
+<meta name="apple-mobile-web-app-title" content="コクバンショット">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 /* 色は 60-30-10：墨青（60）・チョーク（30）・安全黄（10）の3色だけ。黒板そのものの色は写真の中身なので数えない */
 :root{
@@ -270,13 +274,13 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 </div>
 <section class="page" id="pgInfo"><div class="phead"><button class="rb back" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>アプリ情報</h2></div><div class="pbody split">
   <div>
-    <h3>工事黒板カメラ（試作）</h3><div class="ver"></div>
+    <h3>コクバンショット<br>工事黒板カメラ</h3><div class="ver"></div>
     <h3>音声入力</h3>
     <label class="chk"><input type="checkbox" id="netSr"><span>端末の中で認識できないときは、ネットの音声認識を使う。<b>話した声は Google のサーバーへ送られて文字になります</b>（黒板に書く中身が外へ出ます）。ネットにつながっていないと使えません。</span></label>
-    <details><summary>記録（試験用）</summary><div id="log"></div></details>
+    <details><summary>動作の記録（不具合を伝えるとき用）</summary><div id="log"></div></details>
   </div>
   <div>
-    <div class="note">社内記録用の試作です。改ざん検知はありません。公共工事の提出写真（電子小黒板）には使えません。民間工事でも、元請けが改ざん検知付きの電子小黒板を指定する現場があります。</div>
+    <div class="note">社内記録用のアプリです。改ざん検知はありません。公共工事の提出写真（電子小黒板）には使えません。民間工事でも、元請けが改ざん検知付きの電子小黒板を指定する現場があります。</div>
     <div class="note">撮った写真は、選んだフォルダの中の「工事名／撮影日」に1枚ずつ保存します。本体に書けたことを確かめたら、アプリの中の写しは自動で消します。書けなかった写真はアプリの中に残り、次に撮れたときに自動で移します。写真をネットへ送ることはありません（端末側で Google フォトなどのバックアップを入れているフォルダは、そのアプリがネットへ上げることがあります）。</div>
     <div class="note">工事は「工事情報」で足し、切り替えます。切り替えると、その工事で最後に使った黒板に替わります。保存した黒板の一覧は、工事ごとに分かれています。工事を消すと、その工事の保存した黒板も消えます（写真は残ります）。撮影した枚数は、今フォルダとアプリの中にある写真の数です（薄い字は前に数えた数。押すと数え直します）。工事の名前を変えても、前に撮った写真のフォルダの名前は変わりません。</div>
     <div class="note">保存先には、内部ストレージの直下や Download の直下は選べません。Pictures の中などに新しいフォルダを作って選んでください。</div>
@@ -362,7 +366,7 @@ details{margin-top:10px} summary{font-size:12px;opacity:.75;letter-spacing:.1em}
 
 <script>
 "use strict";
-const APP="KoujiKokubanProto", APPVER="0.2.1", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
+const APP="コクバンショット", APP_EN="KOKUBAN SHOT" /* EXIF の Software は ASCII だけ */, APPVER="0.2.3", NS="https://jyouyou.info/ns/kokuban/1.0/", MAXEDGE=4000;
 const $=s=>document.querySelector(s);
 const log=(...a)=>{ const s=a.join(" "); $("#log").textContent=s+"\n"+$("#log").textContent; console.log("[kb]",s); };
 let toastT=0; const toast=(s,ms=2200)=>{ const t=$("#toast"); t.textContent=s; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),ms); };
@@ -543,7 +547,7 @@ function drawBoard(ctx,W,H,f,d,st=B){ const r=boardRect(W,H,st); renderBoard(ctx
    公開ページ（jyouyou.info）でだけ GA4 を読み込み、操作の回数を数える。file://・localhost・試験用の GitHub Pages では読み込みも通信もしない。
    ⚠ 写真・黒板に入力した文字・工事名・会社名・ファイル名・図面・位置は送らない＝パラメータは許可リスト（TRACK_ENUMS／TRACK_INTS）の値だけ通す。
    ⚠ イベント名は kokuban_ で始める。click は送らない。発火は gaTrack() 1本だけ（カメラの track と別の名前）。計測の失敗で撮影・保存を止めない */
-const GA_MEASUREMENT_ID="G-27BSK97L9C", ANALYTICS_HOST="jyouyou.info", GA_PAGE_TITLE="工事黒板カメラ";
+const GA_MEASUREMENT_ID="G-27BSK97L9C", ANALYTICS_HOST="jyouyou.info", GA_PAGE_TITLE="コクバンショット｜工事黒板カメラ";
 const B01=["1","0"];
 const TRACK_ENUMS={ how:["live","after"], size:["1280","1600","2048","orig"], q:["std","high"], layout:["std","simple","dim","tall"],
   zumen:B01, to_dir:B01, ok:B01, standalone:B01, has_dir:B01, fmt:["zip","share","dir"], action:["new","save","load","del"],
@@ -633,7 +637,8 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 let wl=null; async function wake(){ try{ wl=await navigator.wakeLock?.request("screen"); }catch(e){} }
 
 /* 画面の向き：撮影・設定は横（左右どちらの横持ちでも、端末が上下を合わせる）、文字を入れる画面（黒板・工事情報）は縦。
-   向きの固定は、全画面かホーム画面に入れたアプリでないとできない → できなければ全画面にしてからもう一度。
+   向きの固定は、全画面でないとできない。ホーム画面から開いたときは manifest の display:fullscreen で初めから全画面なので、そのまま固定できる
+   （standalone では Chrome が断る。requestFullscreen を呼ぶと「全画面を終了するには…」の案内が毎回出る）。タブで開いたときだけ、全画面にしてからもう一度。
    ⚠ 全画面はユーザーが押した権利を使う。フォルダの許可を求めるシャッター・削除・フォルダ選びと同じ押下では呼ばない（呼ぶのは 設定・黒板・一覧・工事情報の保存・横向きの案内だけ） */
 async function goFull(){
   try{ if(!document.fullscreenElement) await document.documentElement.requestFullscreen({navigationUI:"hide"}); return true; }catch(e){ log("全画面にできません:", e.name); return false; }
@@ -842,7 +847,7 @@ function exifTiff(d){
   const dt=`${d.getFullYear()}:${z(d.getMonth()+1)}:${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}\0`;
   const sub=String(d.getMilliseconds()).padStart(3,"0")+"\0";
   const o=-d.getTimezoneOffset(), ofs=`${o>=0?"+":"-"}${z(Math.abs(o)/60|0)}:${z(Math.abs(o)%60)}\0`;
-  const sw=`${APP} ${APPVER}\0`;
+  const sw=`${APP_EN} ${APPVER}\0`;
   const ifd0=[[0x0112,3,1],[0x0131,2,sw],[0x0132,2,dt],[0x8769,4,0]], ex=[[0x9003,2,dt],[0x9011,2,ofs],[0x9291,2,sub]];
   const off0=8, offEx=off0+2+ifd0.length*12+4, offData=offEx+2+ex.length*12+4;
   const data=[]; let dlen=0;
@@ -861,7 +866,7 @@ function exifTiff(d){
 }
 const xe=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function xmpXml(f, compose){
-  const it=[["App",APP],["AppVersion",APPVER],["FormatVersion","0"],["Compose",compose],["Tamper","none"],
+  const it=[["App",APP],["AppVersion",APPVER],["FormatVersion","1"],["Compose",compose],["Tamper","none"],
     ["ConstructionName",f.koujimei],["Company",f.company],["ConstructionType",f.koushu],["ShootingSpot",f.basho],["Title",f.naiyou],["PhotoClassification",f.kubun],
     ["DesignDim",f.design],["ActualDim",f.actual],["Witness",f.witness],["Drawing",zparse(f.zumen)?"1":""]];
   return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">`+
@@ -1082,8 +1087,9 @@ function armDelete(btn, target, done, warn){ let arm=null, t=0;
   return reset; }
 function syncDir(){ const t= dirH ? `フォルダ：${dirH.name}（変える）` : "フォルダを選ぶ"; $("#pickDir").textContent=t; $("#s_dir").textContent=t; $("#toDir").disabled=!dirH; $("#zip").hidden=canPick();
   if(!window.showDirectoryPicker){ $("#pickDir").disabled=$("#s_dir").disabled=true; $("#s_dir").textContent=$("#pickDir").textContent="この端末の Chrome では選べません"; } }
+const dropDraft=()=>localStorage.removeItem("kb_draft"); // 工事情報の書きかけ（下の openDraft）
 async function chooseDir(){
-  try{ const h=await showDirectoryPicker({id:"kokuban",mode:"readwrite",startIn:"pictures"}); dirH=h; await hdb("readwrite",s=>s.put(h,"root")); for(const o of pjAll()) pjSet(o.id,{n:undefined}); // 枚数は新しい保存先で数え直す
+  try{ const h=await showDirectoryPicker({id:"kokuban",mode:"readwrite",startIn:"pictures"}).finally(dropDraft); dirH=h; await hdb("readwrite",s=>s.put(h,"root")); for(const o of pjAll()) pjSet(o.id,{n:undefined}); // 枚数は新しい保存先で数え直す
     log("保存先のフォルダ:", h.name); toast(`保存先：${h.name}`); syncDir(); }
   catch(e){ if(e.name!=="AbortError"){ log("フォルダを選べません", e.name, e.message); toast("このフォルダは選べません。Pictures の中などに新しいフォルダを作って選んでください"); } return; }
   const r=await flushToDir(false); // 選ぶ前に撮った分も本体へ
@@ -1092,7 +1098,6 @@ async function moveAll(withZip){ if(!dirH || !(await dirPerm(true))){ toast("フ
   if(flushing){ toast("いまフォルダへ移しています"); return; }
   const r=await flushToDir(withZip); toast(`${r.n}枚をフォルダへ移しました${r.ng?`（${r.left}枚は移せず、アプリの中に残っています）`:""}`, 4000); if(r.n) gaTrack("kokuban_export",{fmt:"dir",n:r.n}); }
 $("#pickDir").onclick=chooseDir; $("#toDir").onclick=()=>moveAll(true); // こちらは zip に入れた写真も移す
-$("#s_dir").onclick=()=>{ readSetup(); chooseDir(); }; // 選ぶ画面へ移る間に入力が消えないよう、先に覚える
 withLock(async()=>{ const have=new Set((await dbAll()).map(p=>p.name)); for(const k of await hdb("readonly",s=>s.getAllKeys())) if(String(k).startsWith("try:") && !have.has(k.slice(4))) await clearTries(k.slice(4)); }).catch(()=>{});
 hdb("readonly",s=>s.get("root")).then(h=>{ if(h){ dirH=h; log("保存先のフォルダ:", h.name); } syncDir(); }).catch(()=>syncDir());
 
@@ -1331,9 +1336,11 @@ function boardFx(kind){
   }else{ add("shine"); add("stamp","上書き"); }
   navigator.vibrate?.(kind==="new"?[30,60,30]:40);
 }
-$("#bNew").onclick=()=>{ const b={id:newId(),name:autoName(),fields:{...F},layout:B.layout,time:Date.now(),pid:P.id};
+// 編集している間に、別のタブでこの工事が消された → 保存しても一覧に出ないので、保存せずに知らせる
+const goneP=()=>{ if(!P.id || localStorage[PJ+P.id]) return false; toast("この工事は消されています。黒板は保存していません",4000); return true; };
+$("#bNew").onclick=()=>{ if(goneP()) return; const b={id:newId(),name:autoName(),fields:{...F},layout:B.layout,time:Date.now(),pid:P.id};
   BOARDS=readBoards(); BOARDS.push(b); if(!saveBoards(b.id)) return; syncBoardName(); boardFx("new"); toast("新しい黒板として保存しました"); gaTrack("kokuban_board",{action:"new"}); };
-$("#bSave").onclick=()=>{ BOARDS=readBoards(); const b=curBoard(); if(!b){ $("#bNew").onclick(); return; }
+$("#bSave").onclick=()=>{ if(goneP()) return; BOARDS=readBoards(); const b=curBoard(); if(!b){ $("#bNew").onclick(); return; }
   Object.assign(b,{name:autoName(),fields:{...F},layout:B.layout,time:Date.now(),pid:P.id}); if(!saveBoards(b.id)) return; syncBoardName(); boardFx("save"); toast("上書き保存しました"); gaTrack("kokuban_board",{action:"save"}); };
 function loadBoard(b){ for(const k of FIELD_KEYS) F[k]=b.fields[k]||""; F.zumen=b.fields.zumen||""; F.nfs=b.fields.nfs||"1"; B.layout=b.layout||"std"; curId=b.id; syncNfs();
   clampBoard(); saveFields(); saveBoard(); saveCur(); syncLook(); paint(); paintEditor(); syncBoardName(); }
@@ -1470,11 +1477,12 @@ $("#k1Del").onclick=()=>{ const n=performance.now(); if(!kDel.arm){ kDel.arm=n; 
 $("#openSetup").onclick=()=>go("koji","menu");
 
 /* 入力（縦）。edP.id＝書き直している工事（null なら新規）。P が別の工事に替わっても、開いたときの工事へ保存する */
-let edP={id:null,fresh:false}; // org＝「フォルダを選ぶ」で先に書く前の値（「戻る」でやめたときに戻す）
-function openSetup(id){ selectField(null); /* 前の工事の文字が入力欄に残らないように */ const o=pjGet(id); edP={id:o?o.id:null,fresh:!o,org:null}; const v=o?infoOf(o):{name:"",start:"",end:"",company:""};
+let edP={id:null};
+function openSetup(id, draft){ selectField(null); /* 前の工事の文字が入力欄に残らないように */ const o=pjGet(id); edP={id:o?o.id:null}; const v=draft?infoOf(draft):o?infoOf(o):{name:"",start:"",end:"",company:""};
   $("#s_name").value=v.name; $("#s_start").value=v.start; $("#s_end").value=v.end; $("#s_company").value=v.company; ask(false);
+  if(draft && o) edP.draft=JSON.stringify(formVal()); // 落ちて戻った書きかけ
   $("#setupM").classList.add("on"); document.body.classList.add("setup"); navSoon(); orient(); }
-function closeSetup(){ document.activeElement?.blur?.(); ask(false); $("#setupM").classList.remove("on"); document.body.classList.remove("setup"); if(followTab()) flashName(); navSoon(); orient(); if(page==="koji"||page==="koji1") go(page,"menu"); }
+function closeSetup(){ dropDraft(); document.activeElement?.blur?.(); ask(false); $("#setupM").classList.remove("on"); document.body.classList.remove("setup"); if(followTab()) flashName(); navSoon(); orient(); if(page==="koji"||page==="koji1") go(page,"menu"); }
 const ask=on=>{ $("#s_ask").hidden=!on; $("#s_form").hidden=on; }, asking=()=>!$("#s_ask").hidden;
 const formVal=()=>({name:$("#s_name").value.trim(),start:$("#s_start").value,end:$("#s_end").value,company:$("#s_company").value.trim()});
 const hasWork=o=>FIELD_KEYS.concat("zumen").some(k=>o.fields?.[k]) || boardsOf(o.id)>0;
@@ -1489,29 +1497,31 @@ const saveNg=e=>{ log("工事を保存できません", e?.name); toast("保存�
 // 書いたものを確かめて保存する。back＝「戻る」で閉じるとき（止めずに、だめな所だけ前の値にする）。true＝閉じてよい
 async function commitSetup(back, how=""){
   const v=formVal(), o=pjGet(edP.id), old=o?infoOf(o):null; let note="";
-  const undo=t=>{ if(edP.org) try{ putProject(edP.id,edP.org); }catch(e){ saveNg(e); return true; } toast(t,4000); return true; }; // 名前の変更をやめた → 工期・会社名も元のまま（次の現場の工期・会社名を元の工事に入れない）
+  const undo=t=>{ toast(t,4000); return true; }; // 名前の変更をやめた → 工期・会社名も元のまま（次の現場の工期・会社名を元の工事に入れない）
   if(!old && !(v.name||v.start||v.end||v.company)){ if(!back){ $("#s_name").focus(); return false; } if(!pjAll().length) localStorage.kb_setup_later="1"; return true; }
-  if(old && !edP.fresh && Object.keys(old).every(k=>old[k]===v[k])) return true;
+  if(old && Object.keys(old).every(k=>old[k]===v[k])) return true;
+  if(back && edP.draft===JSON.stringify(v)) return undo("変えていません"); // 起動して出てきた書きかけを、触らずに閉じただけ（次の現場の工期・会社名を元の工事に入れない）
   if(!v.name && !back){ $("#s_name").focus(); return false; }
   if(badTerm(v)){ if(!back){ toast("工期の始めと終わりが逆です"); return false; } v.start=old?.start||""; v.end=old?.end||""; note="工期の始めと終わりが逆です（工期は変えていません）"; }
-  if(!v.name && old){ if(old.name && !edP.fresh) return undo("変えていません"); v.name=old.name; } // 名前を消したまま戻った
+  if(!v.name && old){ if(old.name) return undo("変えていません"); v.name=old.name; } // 名前を消したまま戻った
   const d=(!old || normName(v.name)!==normName(old.name)) && dupOf(v.name,edP.id); // 名前を変えていなければ見ない
   if(d){ if(!back){ toast("同じ名前の工事があります"); return false; } if(!old){ toast("同じ名前の工事があるので、作っていません",4000); return true; } return undo("同じ名前の工事があります（変えていません）"); }
   // 写真・黒板の中身・保存した黒板がある工事の名前を変えたとき：書き間違いを直すのか、次の現場なのかを選んでもらう
   if(old && normName(v.name)!==normName(old.name) && !how){
     if(asking()) return undo("変えていません"); // 選ばずに戻った
-    else if(o.dirs.length || (!edP.fresh && old.name && hasWork(o))){ $("#s_old").textContent=old.name||"工事名なし"; $("#s_new").textContent=v.name; document.activeElement?.blur?.(); ask(true); return false; } }
+    else if(o.dirs.length || (old.name && hasWork(o))){ $("#s_old").textContent=old.name||"工事名なし"; $("#s_new").textContent=v.name; document.activeElement?.blur?.(); ask(true); return false; } }
   if((!old || how==="other") && pjAll().some(x=>x.dirs.some(d=>normName(d)===normName(v.name)))) note="前に撮った写真と同じフォルダに入ります";
   let to=null;
-  try{ if(!old || how==="other"){ const none=!pjAll().length; if(how==="other" && edP.org) putProject(edP.id,edP.org); /* 「フォルダを選ぶ」で先に書いた分を、元の工事から戻す */ to=addProject(v); if(back && !none && page==="koji"){ kId=to; go("koji1","menu"); } } else putProject(edP.id,v); }catch(e){ saveNg(e); return !!back; }
-  if(!back && (to || edP.fresh)){ to=to||edP.id; if(!(await switchTo(to))) return true; go(""); flashName(); if(note) toast(note,4000); } // 作った工事でそのまま撮る
+  try{ if(!old || how==="other"){ const none=!pjAll().length; to=addProject(v); if(back && !none && page==="koji"){ kId=to; go("koji1","menu"); } } else putProject(edP.id,v); }catch(e){ saveNg(e); return !!back; }
+  if(!back && to){ if(!(await switchTo(to))) return true; go(""); flashName(); if(note) toast(note,4000); } // 作った工事でそのまま撮る
   else toast(note||"保存しました", note?4000:2200);
   gaTrack("kokuban_setup"); return true; }
 let saving=false; const commit=async(back,how)=>{ if(saving) return; saving=true; try{ if(await commitSetup(back,how)) closeSetup(); } finally { saving=false; } };
 $("#s_save").onclick=()=>commit(false); $("#s_fix").onclick=()=>commit(false,"fix"); $("#s_other").onclick=()=>commit(false,"other"); $("#s_later").onclick=()=>commit(true);
-$("#s_dir").onclick=()=>{ const v=formVal(), o=pjGet(edP.id); // 選ぶ画面へ移る間に入力が消えないよう、先に覚える（名前の変更は「保存」で確かめる）
-  try{ if(!badTerm(v)){ if(o){ if(normName(v.name)===normName(o.name)||edP.fresh){ if(!edP.fresh) edP.org||=infoOf(o); putProject(o.id,{...v,name:o.name}); } } /* 名前を変えている間は書かない：次の現場の工期を元の工事に入れないため */ else if(v.name && !dupOf(v.name,null)) edP.id=addProject(v); } }catch(e){ saveNg(e); }
-  chooseDir(); };
+// フォルダを選ぶ画面へ移る間にページが落ちても入力が消えないよう、書きかけを別の場所（kb_draft）に置く。工事の行には「保存」まで書かない
+$("#s_dir").onclick=()=>{ try{ localStorage.kb_draft=JSON.stringify({id:edP.id,v:formVal(),t:Date.now()}); }catch(e){ log("書きかけを置けません", e?.name); } chooseDir(); }; // 選び終えたら（やめても）すぐ消す：写真を移している間に保存した後、古い書きかけが戻らないように
+function openDraft(){ let d=null; try{ d=JSON.parse(localStorage.kb_draft||"null"); }catch(e){} dropDraft();
+  if(!d?.v || !(Date.now()-d.t<36e5) || (d.id && !pjGet(d.id))) return false; if(pjAll().length) go("koji","menu"); /* 工事の一覧から開いたのと同じにする：新しい工事を「戻る」で作ると、その工事の画面へ進む */ openSetup(d.id,d.v); return true; }
 function outOfPeriod(d, P){ const z=n=>String(n).padStart(2,"0"), day=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
   if((P.start && day<P.start) || (P.end && day>P.end)){ log(`工期外 ${day}（${P.start}〜${P.end}）`); return true; } return false; }
 
@@ -1614,8 +1624,9 @@ setInterval(()=>{ if(!drag) paint(); },30000); // 日付が変わったときの
 log(`UA ${navigator.userAgent}`);
 log(`安全な接続=${isSecureContext}`);
 syncLook(); fitStage(); startCam(); wake(); refresh(); checkMic(); zLoadAll(); setTimeout(zGc,10000);
-setTimeout(()=>gaTrack("kokuban_open",{standalone:matchMedia("(display-mode: standalone)").matches?"1":"0", has_dir:dirH?"1":"0", sr:srState==="available"?"local":netOn()?"net":"none"}),2000);
-if(!P.id && !localStorage.kb_setup_later) openSetup(null); else { lockQuiet(); if(pjAll().length>1) flashName(); } // 初めて開いたとき
+const asApp=matchMedia("(display-mode: standalone)").matches||(matchMedia("(display-mode: fullscreen)").matches && !document.fullscreenElement); // ホーム画面から開いた（起動した時点で見る）
+setTimeout(()=>gaTrack("kokuban_open",{standalone:asApp?"1":"0", has_dir:dirH?"1":"0", sr:srState==="available"?"local":netOn()?"net":"none"}),2000);
+if(openDraft()) ; else if(!P.id && !localStorage.kb_setup_later) openSetup(null); else { lockQuiet(); if(pjAll().length>1) flashName(); } // 初めて開いたとき
 navSoon();
 if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").then(()=>log("オフラインの準備：登録済み")).catch(e=>log("オフラインの準備に失敗:", e.message));
 </script>
